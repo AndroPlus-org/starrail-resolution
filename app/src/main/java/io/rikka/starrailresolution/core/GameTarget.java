@@ -6,7 +6,8 @@ import java.io.IOException;
 /** Closed set of game installations accepted by privileged file operations. */
 public enum GameTarget {
     INTERNATIONAL("com.HoYoverse.hkrpgoversea","国际服"),
-    CHINA("com.miHoYo.hkrpg","国服");
+    CHINA("com.miHoYo.hkrpg","国服"),
+    BILIBILI("com.miHoYo.hkrpg.bilibili","B服");
 
     public final String packageName,label;
     GameTarget(String packageName,String label) {this.packageName=packageName;this.label=label;}
@@ -23,8 +24,10 @@ public enum GameTarget {
     public File backupDirectory() {
         File root=new File("/sdcard/Download/StarRailResolution");
         // Keep the historical international namespace so existing originals
-        // and undo journals remain usable. Country variants get independent
-        // journals even when both installations ship identical resource hashes.
+        // and undo journals remain usable. Country and channel variants get
+        // independent journals even when they ship identical resource hashes.
+        // In particular, Bilibili must never reuse the official China build's
+        // baseline or undo history merely because their resource bytes match.
         return this==INTERNATIONAL?root:new File(root,packageName);
     }
 

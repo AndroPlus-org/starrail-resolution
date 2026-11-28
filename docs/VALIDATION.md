@@ -1,3 +1,13 @@
+# v1.5.1 Bilibili 服验证
+
+- `testDebugUnitTest`、`assembleRelease`、`lintRelease`、`assembleDebugAndroidTest` 通过；35 项单元测试通过，0 失败。
+- 从 Y900 读取 B服安装信息：`com.miHoYo.hkrpg.bilibili`，4.7.0（122）。确认资源、画质偏好文件和启动入口使用该包名。
+- Root UID 0、ADB UID 2000 的独立副本自检通过；真实 Shizuku Binder 的 B服检测及独立副本修改、恢复自检通过，执行 UID 为 0。
+- B服实际应用 `3840×2560` 并重启成功，整包 MD5 为 `5dc70a1a77c6068850222658a873374b`；撤销后恢复为 `d1a94588bf414c621ba3933fd99300e0`。
+- B服应用与撤销期间，官方国服和国际服资源的完整 MD5 分别保持 `5dc70a1a77c6068850222658a873374b`、`ca8cc441849817b76e71a032f876b3f1`。
+- B服备份目录为 `Download/StarRailResolution/com.miHoYo.hkrpg.bilibili`；单元测试覆盖三版本的资源、偏好文件与备份命名空间隔离。
+- Y900 已安装 1.5.1（7），安装包 SHA-256 与本地签名包一致：`40882c6c7ad171487047c36a8dcec9f87ad9307d5b32399d7480f32b8f59d1a4`。本地日志位于忽略的 `artifacts/bilibili-adaptation/`。
+
 # v1.5.0 通用设备配置与国服选择验证
 
 

@@ -149,7 +149,7 @@ public final class MainActivity extends Activity {
         official=button("恢复官方分辨率档位",false);official.setOnClickListener(v->run("official",null));add(recovery,official,8);
         add(recovery,label("每次写入和撤销都会留存回退记录。备份保存在 Download/StarRailResolution。",12,MUTED,false),10);
         refresh=button("重新检测",false);refresh.setOnClickListener(v->run("status",null));add(body,refresh,16);
-        add(body,label("修改各设备分辨率表的最高档，请在游戏内选择最高可用的分辨率档位。应用会退出并重启所选游戏。\n\n国服与国际服分别检测和备份，按实际资源结构判断兼容性。目标尺寸按当前屏幕比例计算，支持 Root 或 Shizuku 授权。",12,MUTED,false),16);
+        add(body,label("修改各设备分辨率表的最高档，请在游戏内选择最高可用的分辨率档位。应用会退出并重启所选游戏。\n\n国服、B服和国际服分别检测和备份，按实际资源结构判断兼容性。目标尺寸按当前屏幕比例计算，支持 Root 或 Shizuku 授权。",12,MUTED,false),16);
         Button log=button("查看 / 复制诊断",false);add(body,log,14);
         diagnostics=label("",12,MUTED,false);diagnostics.setTextIsSelectable(true);diagnostics.setVisibility(View.GONE);add(body,diagnostics,8);
         log.setOnClickListener(v-> {

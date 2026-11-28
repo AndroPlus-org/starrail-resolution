@@ -1,12 +1,12 @@
 # 星铁分辨率助手
 
-通过修改设备配置资源，调整《崩坏：星穹铁道》国服与国际服的 3D 渲染分辨率。支持 **Root / Shizuku 授权**，目标尺寸按设备屏幕比例生成。
+通过修改设备配置资源，调整《崩坏：星穹铁道》官方国服、Bilibili 服和国际服的 3D 渲染分辨率。支持 **Root / Shizuku 授权**，目标尺寸按设备屏幕比例生成。
 
-**当前版本：1.5.0** · [下载签名 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.5.0/StarRailResolution-1.5.0.apk) · [发布说明](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.5.0)
+**当前版本：1.5.1** · [下载签名 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.5.1/StarRailResolution-1.5.1.apk) · [发布说明](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.5.1)
 
 ## 功能
 
-- 国服与国际服选择，记住所选游戏；检测、应用、重启、撤销及恢复均针对所选版本。
+- 国服、B服与国际服选择，记住所选游戏；检测、应用、重启、撤销及恢复均针对所选版本。
 - Root 管理器授权、Shizuku ADB 授权和 Shizuku Root 授权，应用会记住所选方式。
 - 自动读取各设备的分辨率表，设置默认表和 GPU 独立配置表的最高档。
 - 连续分辨率滑条与按屏幕长边生成的预设，实时显示完整像素尺寸。
@@ -26,7 +26,7 @@ Android 17 上，Shizuku 13.6.0 的授权应用列表可能为空：系统应用
 
 ## 使用
 
-1. 安装 [1.5.0 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.5.0/StarRailResolution-1.5.0.apk)，在「游戏版本」中选择国服或国际服，再按上表完成授权与检测。首次使用前先让所选游戏完成资源初始化。
+1. 安装 [1.5.1 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.5.1/StarRailResolution-1.5.1.apk)，在「游戏版本」中选择国服、B服或国际服，再按上表完成授权与检测。首次使用前先让所选游戏完成资源初始化。
 2. 在游戏内把「分辨率」选择为最高可用档位；不同设备可能有四档或五档。其他画质和帧率设置按自己的需要保留。
 3. 回到助手，拖动滑条，在 720 至当前屏幕长边之间连续选择（小于 720 的屏幕使用自身长边）；预设按当前屏幕长边比例生成，滑条与选中状态会同步。滑条上方实时显示「长边 × 短边」，短边按屏幕比例自动计算；再点「应用并全屏重启游戏」。拖动和点击预设只调整待应用目标，点击应用才会退出并重启游戏。
 4. 需要撤销时，点「撤销上次修改」；要恢复设备原始配置，点「恢复官方分辨率档位」。恢复同样会备份并重启游戏。
@@ -42,7 +42,7 @@ Android 17 上，Shizuku 13.6.0 的授权应用列表可能为空：系统应用
 
 预设长边采用屏幕长边的 42.1875%、56.25%、2/3、3/4、5/6 和 100%，并限制在滑条范围内、去除重复值。点击预设后可继续自由拖动，不会吸附回预设；自定义位置也不会误亮某个预设。界面直接显示完整像素尺寸，避免混用 K 与 p 的命名口径。尺寸为配置目标和公式推算，非进程内运行时实测；引擎对齐可能产生约 1 像素差异。帧率是否稳定需要在实际场景中验证。
 
-支持官方国服 `com.miHoYo.hkrpg` 与国际服 `com.HoYoverse.hkrpgoversea`。同时安装时可在「游戏版本」中切换，每次切换重新读取所选版本的配置与校验结果。1.5.0 移除 GPU 型号和固定屏幕尺寸限制，遍历配置里的所有显式分辨率表，统一修改每张表的最后一档：当前真实资源包含四档的 `Default` 和五档的 `Adreno VeryHigh`、`Mali VeryHigh`。没有独立分辨率表的设备配置由默认表覆盖；新增表名不需要添加 GPU 白名单。GPU 匹配只用于选择界面的预览表，不决定写入范围。**各表低档位、设备匹配条件及其他画质字段保持原样。**
+支持官方国服 `com.miHoYo.hkrpg`、Bilibili 服 `com.miHoYo.hkrpg.bilibili` 与国际服 `com.HoYoverse.hkrpgoversea`。同时安装时可在「游戏版本」中切换，每次切换重新读取所选版本的配置与校验结果。1.5.0 移除 GPU 型号和固定屏幕尺寸限制，遍历配置里的所有显式分辨率表，统一修改每张表的最后一档：当前真实资源包含四档的 `Default` 和五档的 `Adreno VeryHigh`、`Mali VeryHigh`。没有独立分辨率表的设备配置由默认表覆盖；新增表名不需要添加 GPU 白名单。GPU 匹配只用于选择界面的预览表，不决定写入范围。**各表低档位、设备匹配条件及其他画质字段保持原样。**
 
 不限制游戏版本号。每次检测都会解析当前资源清单、完整解码设备配置，并校验整个资源包。系统分辨率覆盖存在时使用当前生效尺寸计算，并记录物理尺寸和覆盖值，不更改系统设置。遇到未识别字段、资源校验失败或目标数值无法保持字段编码长度时，停止写入并记录具体原因。实机回归设备为 Y900；其他 GPU 的配置编辑由真实资源单元测试覆盖，尚未逐台验证其游戏表现。
 
@@ -79,8 +79,9 @@ Root 方式通过独立 `app_process` 调用 APK 自己的 `RootMain`；Shizuku 
 | --- | --- |
 | 国际服 | `Download/StarRailResolution`（沿用历史目录） |
 | 国服 | `Download/StarRailResolution/com.miHoYo.hkrpg` |
+| B服 | `Download/StarRailResolution/com.miHoYo.hkrpg.bilibili` |
 
-即使两个版本使用相同资源包哈希，撤销和恢复也只读取各自目录中的记录。
+即使多个版本使用相同资源包哈希，撤销和恢复也只读取各自目录中的记录。
 
 - 每一代官方资源包首次修改时保留一个完整基线副本及其校验值。
 - 写入前保存该资源包对应的 `official-entry-资源包MD5.bytes`，恢复时使用这一代的原始配置，不套用旧版分辨率常量；旧版 4.6.0 的历史修改仍可通过其精确指纹识别。
@@ -126,6 +127,6 @@ Root 方式通过独立 `app_process` 调用 APK 自己的 `RootMain`；Shizuku 
 
 自动测试使用实际配置和清单副本，检查资源定位、三次 ADB 修改的精确 SHA-256 一致性、截断和异常数据拒绝、跨哈希缓冲区的替换、整包恢复、过期输入拒绝、备份失败和重命名失败时保留原文件。发布验证摘要见 [docs/VALIDATION.md](docs/VALIDATION.md)，版本说明见 [CHANGELOG.md](CHANGELOG.md)。本地设备日志和回退备份不包含在仓库中。
 
-`ShizukuIntegrationTest` 是独立设备测试入口。先安装助手和同证书签名的测试 APK，在助手中完成 Shizuku 授权，再运行 `adb shell am instrument -w -r io.rikka.starrailresolution.test/io.rikka.starrailresolution.ShizukuIntegrationTest`。它通过真实 Shizuku Binder 检测资源、验证执行 UID，并在独立临时文件上测试备份、修改、恢复；前后核对真实游戏资源的完整 MD5。添加 `-e gamePackage com.miHoYo.hkrpg` 可测试国服，默认测试国际服。
+`ShizukuIntegrationTest` 是独立设备测试入口。先安装助手和同证书签名的测试 APK，在助手中完成 Shizuku 授权，再运行 `adb shell am instrument -w -r io.rikka.starrailresolution.test/io.rikka.starrailresolution.ShizukuIntegrationTest`。它通过真实 Shizuku Binder 检测资源、验证执行 UID，并在独立临时文件上测试备份、修改、恢复；前后核对真实游戏资源的完整 MD5。添加 `-e gamePackage com.miHoYo.hkrpg` 可测试国服，`-e gamePackage com.miHoYo.hkrpg.bilibili` 可测试 B服；默认测试国际服。
 
 设备验证仅通过独立文件助手读取真实游戏配置，并在独立测试文件上执行事务；不需要在测试中修改或停止正在运行的游戏。

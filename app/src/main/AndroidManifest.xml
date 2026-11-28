@@ -3,6 +3,7 @@
     <queries>
         <package android:name="com.HoYoverse.hkrpgoversea" />
         <package android:name="com.miHoYo.hkrpg" />
+        <package android:name="com.miHoYo.hkrpg.bilibili" />
     </queries>
     <application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:label="星铁分辨率助手"
         android:icon="@drawable/ic_launcher" android:theme="@style/AppTheme"
