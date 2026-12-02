@@ -68,21 +68,60 @@ public class VerifiedProfileTest {
         assertArrayEquals(official,inspect().originalEntry());
     }
 
-    @Test public void rejectsNewerEditedResourcesWithNoAuthenticatedOriginal() throws Exception {
+    @Test public void acceptsHotfixedPackCarryingPreviousEditViaHistoricalBackup() throws Exception {
         prepare(ConfigTest.resource("Android-4.7.0.bytes"));
-        writeEntry(new ProfileConfig(official).changeHighest("Adreno VeryHigh",new ResolutionSpec(3414,1707)));
-        IOException failure=assertThrows(IOException.class,this::inspect);
-        assertTrue(failure.getMessage().contains(location.packMd5));
+        VerifiedProfile first=inspect();first.retainOriginal(backups);
+        byte[] editedEntry=first.config.changeHighest(new ResolutionSpec(1620,1080));
+        // Simulate an incremental HPatch hotfix updating bytes outside the
+        // device profile and shifting its offset while preserving the edit.
+        byte[] hotfixedOfficial=new byte[official.length+208];
+        Arrays.fill(hotfixedOfficial,(byte)0x33);
+        System.arraycopy(official,0,hotfixedOfficial,176,official.length);
+        File newPack=folder.newFile("hotfixed.bytes");
+        Files.write(newPack.toPath(),hotfixedOfficial);
+        ResourceManifest.Entry newLocation=new ResourceManifest.Entry(
+            Hashing.md5(newPack),hotfixedOfficial.length,176,official.length);
+        try(RandomAccessFile file=new RandomAccessFile(newPack,"rw")) {file.seek(newLocation.offset);file.write(editedEntry);}
+
+        VerifiedProfile verified=VerifiedProfile.inspect(newPack,newLocation,editedEntry,backups);
+        assertTrue(verified.hasOfficialBaseline());
+        assertArrayEquals(official,verified.originalEntry());
+        verified.retainOriginal(backups);
+        assertTrue(new File(backups,"official-entry-"+newLocation.packMd5+".bytes").isFile());
     }
 
-    @Test public void refusesUnrelatedChangesInsideOrOutsideTheEntry() throws Exception {
+    @Test public void recoversOfficialBaselineWithoutBackupsWhenMatchingKnownOfficialGrades() throws Exception {
+        prepare(ConfigTest.resource("Android-4.7.0.bytes"));
+        writeEntry(new ProfileConfig(official).changeHighest("Adreno VeryHigh",new ResolutionSpec(3414,1707)));
+        VerifiedProfile verified=inspect();
+        assertTrue(verified.hasOfficialBaseline());
+        assertArrayEquals(official,verified.originalEntry());
+    }
+
+    @Test public void allowsEditingWhenPackMd5DiffersAndNoOfficialBaselineMatches() throws Exception {
+        byte[] customOriginal=new ProfileConfig(ConfigTest.resource("Android-4.7.0.bytes"))
+            .changeHighest(new ResolutionSpec(2400,1200));
+        prepare(customOriginal);
+        writeEntry(new ProfileConfig(customOriginal).changeHighest(new ResolutionSpec(3414,1707)));
+
+        VerifiedProfile verified=inspect();
+        assertFalse(verified.hasOfficialBaseline());
+        assertEquals(new ResolutionSpec(3414,1707),verified.config.resolution("Adreno VeryHigh",4));
+        assertThrows(IOException.class,verified::originalEntry);
+        verified.retainOriginal(backups);
+        assertFalse(new File(backups,"official-entry-"+location.packMd5+".bytes").exists());
+    }
+
+    @Test public void marksUnrelatedChangesAsUnverifiedOfficialWhileStillRejectingCorruptProfile() throws Exception {
         prepare(ConfigTest.resource("Android-4.7.0.bytes"));
         inspect().retainOriginal(backups);
-        byte[] unrelated=official.clone();unrelated[35]^=1;writeEntry(unrelated);
-        assertThrows(IOException.class,this::inspect);
-        writeEntry(official);
         try(RandomAccessFile file=new RandomAccessFile(pack,"rw")) {file.seek(0);file.writeByte(0);}
-        assertThrows(IOException.class,this::inspect);
+        VerifiedProfile outsideChanged=inspect();
+        assertFalse(outsideChanged.hasOfficialBaseline());
+        assertThrows(IOException.class,outsideChanged::originalEntry);
+
+        byte[] truncated=Arrays.copyOf(official,official.length-1);
+        assertThrows(IOException.class,()->VerifiedProfile.inspect(pack,location,truncated,backups));
     }
 
     @Test public void refusesConflictingOriginalBackup() throws Exception {

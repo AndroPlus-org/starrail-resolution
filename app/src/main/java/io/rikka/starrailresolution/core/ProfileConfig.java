@@ -156,6 +156,18 @@ public final class ProfileConfig {
         return result;
     }
 
+    /** Restore common official highest-grade targets; caller must still verify against the manifest MD5. */
+    public byte[] restoreKnownOfficialHighest() throws IOException {
+        byte[] result = bytes.clone();
+        for(ResolutionTable table:tables.values()) {
+            ResolutionSpec known=table.size()==5?new ResolutionSpec(2160,1080)
+                :table.size()==4?new ResolutionSpec(1680,840):null;
+            if(known==null) throw new IOException("未知官方分辨率档位数量："+table.name+" / "+table.size());
+            replaceHighest(result,table,known);
+        }
+        return result;
+    }
+
     /** Recover only the exact legacy entry used before per-resource baselines existed. */
     public byte[] legacyOriginalEntry() throws IOException {
         byte[] result = bytes.clone();

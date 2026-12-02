@@ -94,7 +94,9 @@ public final class RootMain {
                                         .put("package",game.packageName).put("versionCode",session.gameVersionCode)
                                         .put("versionName",session.gameVersion)
                                         .put("writeMode",Process.myUid()==2000?"in-place-entry":"atomic-replace")
-                                        .put("officialEntrySha256",Hashing.sha256(session.verified.originalEntry()))
+                                        .put("officialVerified",session.verified.hasOfficialBaseline())
+                                        .put("officialEntrySha256",session.verified.hasOfficialBaseline()
+                                            ?Hashing.sha256(session.verified.originalEntry()):JSONObject.NULL)
                                         .put("packName",session.pack.getName()).put("packSize",session.location.packSize)
                                         .put("entryOffset",session.location.offset).put("entryLength",session.location.size)
                                         .put("beforeMd5",before).put("afterMd5",after)
@@ -209,7 +211,8 @@ public final class RootMain {
                 byte[] entry=ResourceTransaction.readEntry(pack,location);
                 candidate.put("entrySha256",Hashing.sha256(entry));
                 VerifiedProfile verified=VerifiedProfile.inspect(pack,location,entry,game.backupDirectory());
-                candidate.put("verified",true).put("currentPackMd5",verified.currentMd5);
+                candidate.put("verified",true).put("officialVerified",verified.hasOfficialBaseline())
+                    .put("currentPackMd5",verified.currentMd5);
                 String previewProfile=verified.config.previewTableName(gpu);
                 valid++;
                 found=new Session();found.pack=pack;found.location=location;found.entry=entry;found.config=verified.config;
@@ -249,7 +252,9 @@ public final class RootMain {
             .put("previewProfile",session.previewProfile).put("previewProfileOnly",true)
             .put("highestGrade",preview.size()).put("profiles",profileChanges(session.config,session.config))
             .put("predicted",resolution.predictedLabel(session.screenWidth,session.screenHeight))
-            .put("table",table).put("canUndo",undo).put("backupDirectory",game.backupDirectory().getAbsolutePath())
+            .put("table",table).put("canUndo",undo).put("canRestoreOfficial",session.verified.hasOfficialBaseline())
+            .put("officialVerified",session.verified.hasOfficialBaseline())
+            .put("backupDirectory",game.backupDirectory().getAbsolutePath())
             .put("grade",savedResolutionGrade()).put("internal3dDirectlyMeasured",false);
     }
 

@@ -213,8 +213,12 @@ public final class MainActivity extends Activity {
                 current.setText("≈ "+output.optString("predicted"));
                 String info=output.optString("gameLabel",selectedGame.label)+" "+output.optString("version")+" · "+output.optString("gpu");
                 if(output.optInt("grade",-1)!=output.optInt("highestGrade")) info+="\n请在游戏内选择最高可用的分辨率档位。";
-                details.setText(info);state.setText("已连接 · 资源校验通过");
-                showMessage(output.optString("message","配置已读取。选择目标后应用即可。"),true);
+                details.setText(info);
+                boolean officialVerified=output.optBoolean("officialVerified",true);
+                state.setText(officialVerified?"已连接 · 资源校验通过":"已连接 · 配置结构有效（未认证官方基线）");
+                String defaultMessage=officialVerified?"配置已读取。选择目标后应用即可。"
+                    :"配置已读取，但整包 MD5 与清单不同（例如热更保留了旧修改）；仍可修改和撤销，恢复官方档位需游戏资源修复。";
+                showMessage(output.optString("message",defaultMessage),true);
                 resolutionSlider.setMin(0);resolutionSlider.setMax(screenWidth);
                 resolutionSlider.setMin(ResolutionSpec.minimumLongEdge(screenWidth));
                 refreshPresets();resolutionSlider.setKeyProgressIncrement(1);updatePreview();updateEnabled();
@@ -336,7 +340,8 @@ public final class MainActivity extends Activity {
     private void updateEnabled() {
         if(apply==null) return;
         for(Button button:actions) button.setEnabled(!busy);
-        apply.setEnabled(!busy&&ready);official.setEnabled(!busy&&ready);
+        apply.setEnabled(!busy&&ready);
+        official.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canRestoreOfficial",true));
         undo.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canUndo"));
         refresh.setEnabled(!busy);resolutionSlider.setEnabled(!busy);
         rootMethod.setEnabled(!busy);shizukuMethod.setEnabled(!busy);
