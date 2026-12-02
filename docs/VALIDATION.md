@@ -1,3 +1,10 @@
+# v1.5.2 热更与原始档位恢复验证
+
+- 37 项单元测试通过，Release 构建和设备测试 APK 构建通过，Release Lint 0 错误。
+- Y900 上使用签名 Release APK 的独立文件助手，以 ADB UID 2000 检测 4.7.0 的官方国服、B服和已热更的国际服。三个版本均可恢复原始档位。
+- 使用实际设备配置在 Y900 的临时资源包上模拟增量热更。新包保留旧修改，使用新的包 MD5 和条目偏移。再次修改后，恢复操作写回了首次应用前的 `2400×1200`，并保留热更后的其他字节。撤销逐字节恢复到执行恢复操作前的状态。
+- `StarRailResolution-1.5.2.apk`（versionCode 8）签名验证通过，与 1.5.1 使用同一证书。
+
 # v1.5.1 Bilibili 服验证
 
 - `testDebugUnitTest`、`assembleRelease`、`lintRelease`、`assembleDebugAndroidTest` 通过；35 项单元测试通过，0 失败。

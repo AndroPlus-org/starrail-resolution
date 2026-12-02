@@ -6,8 +6,8 @@ android {
         applicationId 'io.rikka.starrailresolution'
         minSdk 30
         targetSdk 36
-        versionCode 7
-        versionName '1.5.1'
+        versionCode 8
+        versionName '1.5.2'
         testInstrumentationRunner 'io.rikka.starrailresolution.ShizukuIntegrationTest'
     }
     buildFeatures { aidl true }

@@ -25,7 +25,7 @@ public final class MainActivity extends Activity {
     private TextView state,current,details,selectionDimensions,rangeMinimum,rangeMaximum,preview,notice,diagnostics;
     private SeekBar resolutionSlider;
     private GridLayout presetGrid;
-    private Button apply,undo,official,refresh;
+    private Button apply,undo,restore,refresh;
     private ProgressBar progress;
     private PrivilegedGateway gateway;
     private RadioGroup authorization;
@@ -146,7 +146,7 @@ public final class MainActivity extends Activity {
         notice=label("",14,MUTED,false);notice.setTextIsSelectable(true);add(body,notice,12);
         LinearLayout recovery=card(body,16);add(recovery,label("备份与恢复",19,TEXT,true),0);
         undo=button("撤销上次修改",false);undo.setOnClickListener(v->run("undo",null));add(recovery,undo,12);
-        official=button("恢复官方分辨率档位",false);official.setOnClickListener(v->run("official",null));add(recovery,official,8);
+        restore=button("恢复原始分辨率档位",false);restore.setOnClickListener(v->run("official",null));add(recovery,restore,8);
         add(recovery,label("每次写入和撤销都会留存回退记录。备份保存在 Download/StarRailResolution。",12,MUTED,false),10);
         refresh=button("重新检测",false);refresh.setOnClickListener(v->run("status",null));add(body,refresh,16);
         add(body,label("修改各设备分辨率表的最高档，请在游戏内选择最高可用的分辨率档位。应用会退出并重启所选游戏。\n\n国服、B服和国际服分别检测和备份，按实际资源结构判断兼容性。目标尺寸按当前屏幕比例计算，支持 Root 或 Shizuku 授权。",12,MUTED,false),16);
@@ -216,8 +216,10 @@ public final class MainActivity extends Activity {
                 details.setText(info);
                 boolean officialVerified=output.optBoolean("officialVerified",true);
                 state.setText(officialVerified?"已连接 · 资源校验通过":"已连接 · 配置结构有效（未认证官方基线）");
-                String defaultMessage=officialVerified?"配置已读取。选择目标后应用即可。"
-                    :"配置已读取，但整包 MD5 与清单不同（例如热更保留了旧修改）；仍可修改和撤销，恢复官方档位需游戏资源修复。";
+                String defaultMessage="配置已读取。选择目标后应用即可。";
+                if(!output.optBoolean("canRestoreOriginal")) {
+                    defaultMessage+=" "+output.optString("restoreError","没有可用的原始分辨率备份")+"。";
+                }
                 showMessage(output.optString("message",defaultMessage),true);
                 resolutionSlider.setMin(0);resolutionSlider.setMax(screenWidth);
                 resolutionSlider.setMin(ResolutionSpec.minimumLongEdge(screenWidth));
@@ -341,7 +343,7 @@ public final class MainActivity extends Activity {
         if(apply==null) return;
         for(Button button:actions) button.setEnabled(!busy);
         apply.setEnabled(!busy&&ready);
-        official.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canRestoreOfficial",true));
+        restore.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canRestoreOriginal"));
         undo.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canUndo"));
         refresh.setEnabled(!busy);resolutionSlider.setEnabled(!busy);
         rootMethod.setEnabled(!busy);shizukuMethod.setEnabled(!busy);

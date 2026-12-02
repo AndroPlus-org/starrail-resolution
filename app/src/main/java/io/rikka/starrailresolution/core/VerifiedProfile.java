@@ -25,9 +25,8 @@ public final class VerifiedProfile {
         String currentMd5=Hashing.md5(pack);
         if(currentMd5.equals(location.packMd5)) return new VerifiedProfile(config,currentMd5,entry,location);
 
-        // Try to reconstruct the exact official entry for this manifest generation
-        // so "restore official" continues to work after an incremental HPatch
-        // hotfix carries over a previous resolution edit into a new pack.
+        // An incremental hotfix can carry earlier edits into a new pack.
+        // Authenticate any reconstructed official entry against the new manifest.
         List<byte[]> normalizedCandidates=new ArrayList<>();
         Set<String> seen=new HashSet<>();
         seen.add(Hashing.sha256(entry));
@@ -40,17 +39,11 @@ public final class VerifiedProfile {
                 try {addNormalizedFromOfficial(config,ResourceTransaction.readEntry(fullBaseline,location),normalizedCandidates,seen);}
                 catch(IOException ignored) { }
             }
-            if(backups.isDirectory()) {
-                File[] priorOriginals=backups.listFiles(file->file.isFile()
-                    && file.getName().startsWith("official-entry-") && file.getName().endsWith(".bytes"));
-                if(priorOriginals!=null) {
-                    Arrays.sort(priorOriginals,Comparator.comparingLong(File::lastModified).reversed()
-                        .thenComparing(File::getName,Comparator.reverseOrder()));
-                    for(File file:priorOriginals) {
-                        if(file.equals(saved)) continue;
-                        addNormalizedFromOfficial(config,readCandidateFile(file),normalizedCandidates,seen);
-                    }
-                }
+            File[] priorOriginals=originalFiles(backups);
+            for(int i=priorOriginals.length-1;i>=0;i--) {
+                File file=priorOriginals[i];
+                if(file.equals(saved)) continue;
+                addNormalizedFromOfficial(config,readCandidateFile(file),normalizedCandidates,seen);
             }
         }
         try {addNormalizedCandidate(config.restoreKnownOfficialHighest(),normalizedCandidates,seen);}
@@ -77,6 +70,24 @@ public final class VerifiedProfile {
         if(length<100 || length>1000000) return null;
         try {return Files.readAllBytes(file.toPath());}
         catch(IOException ignored) {return null;}
+    }
+
+    public static ProfileConfig oldestSavedOriginal(File backups) {
+        for(File file:originalFiles(backups)) {
+            byte[] entry=readCandidateFile(file);
+            if(entry==null) continue;
+            try { return new ProfileConfig(entry); }
+            catch(IOException ignored) { }
+        }
+        return null;
+    }
+
+    private static File[] originalFiles(File backups) {
+        File[] files=backups.listFiles(file->file.isFile()
+            && file.getName().startsWith("official-entry-") && file.getName().endsWith(".bytes"));
+        if(files==null) return new File[0];
+        Arrays.sort(files,Comparator.comparingLong(File::lastModified).thenComparing(File::getName));
+        return files;
     }
 
     private static void addNormalizedFromOfficial(ProfileConfig current,byte[] officialBytes,List<byte[]> out,Set<String> seen) {

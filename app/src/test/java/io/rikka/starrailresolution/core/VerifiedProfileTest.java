@@ -69,7 +69,8 @@ public class VerifiedProfileTest {
     }
 
     @Test public void acceptsHotfixedPackCarryingPreviousEditViaHistoricalBackup() throws Exception {
-        prepare(ConfigTest.resource("Android-4.7.0.bytes"));
+        prepare(new ProfileConfig(ConfigTest.resource("Android-4.7.0.bytes"))
+            .changeHighest(new ResolutionSpec(2400,1200)));
         VerifiedProfile first=inspect();first.retainOriginal(backups);
         byte[] editedEntry=first.config.changeHighest(new ResolutionSpec(1620,1080));
         // Simulate an incremental HPatch hotfix updating bytes outside the

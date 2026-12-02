@@ -25,6 +25,7 @@ public class UniversalProfilesTest {
 
     @Test public void newGpuProfileNamesNeedNoCodeAllowlist() throws Exception {
         byte[] source=ConfigTest.resource("Android-4.7.0.bytes");
+        ProfileConfig saved=new ProfileConfig(source);
         byte[] before="Mali VeryHigh".getBytes(StandardCharsets.UTF_8);
         byte[] after="Next VeryHigh".getBytes(StandardCharsets.UTF_8);
         int found=-1;
@@ -38,6 +39,7 @@ public class UniversalProfilesTest {
         ProfileConfig changed=new ProfileConfig(config.changeHighest(target));
         assertEquals(target,changed.table("Next VeryHigh").highest());
         assertEquals(target,changed.table("Default").highest());
+        assertArrayEquals(config.changeHighest("Next VeryHigh",target),changed.restoreResolutions(saved));
     }
 
     @Test public void previewRulesDoNotRestrictWhichTablesAreEdited() throws Exception {

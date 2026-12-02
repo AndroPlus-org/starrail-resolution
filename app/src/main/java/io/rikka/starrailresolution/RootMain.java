@@ -68,7 +68,7 @@ public final class RootMain {
                     if(action.equals("apply")) {
                         if(args.length!=2) throw new IOException("缺少目标分辨率");
                         replacement=session.config.changeHighest(ResolutionSpec.forLongEdge(Integer.parseInt(args[1]),session.screenWidth,session.screenHeight));
-                    } else if(action.equals("official")) replacement=session.verified.originalEntry();
+                    } else if(action.equals("official")) replacement=restoreEntry(session);
                     else replacement=undoEntry(session);
                     if(Arrays.equals(session.entry,replacement)) {
                         response=status(session).put("ok",true).put("message","当前已是所选档位，无需重启");
@@ -239,6 +239,9 @@ public final class RootMain {
             JSONObject record=new JSONObject(new String(readLimited(new File(previous,"change.json"),32000),StandardCharsets.UTF_8));
             undo=record.optString("afterMd5").equals(session.currentMd5);
         }
+        String restoreError=null;
+        try { restoreEntry(session); }
+        catch(IOException error) { restoreError=error.getMessage(); }
         JSONArray table=new JSONArray();
         for(int i=0;i<preview.size();i++) {
             ResolutionSpec spec=preview.get(i);
@@ -252,7 +255,8 @@ public final class RootMain {
             .put("previewProfile",session.previewProfile).put("previewProfileOnly",true)
             .put("highestGrade",preview.size()).put("profiles",profileChanges(session.config,session.config))
             .put("predicted",resolution.predictedLabel(session.screenWidth,session.screenHeight))
-            .put("table",table).put("canUndo",undo).put("canRestoreOfficial",session.verified.hasOfficialBaseline())
+            .put("table",table).put("canUndo",undo).put("canRestoreOriginal",restoreError==null)
+            .put("restoreError",restoreError)
             .put("officialVerified",session.verified.hasOfficialBaseline())
             .put("backupDirectory",game.backupDirectory().getAbsolutePath())
             .put("grade",savedResolutionGrade()).put("internal3dDirectlyMeasured",false);
@@ -338,6 +342,29 @@ public final class RootMain {
             if(value.find()) return new JSONObject(URLDecoder.decode(value.group(1),"UTF-8")).getInt("ResolutionQuality");
         } catch(Exception ignored) { }
         return -1;
+    }
+
+    private byte[] restoreEntry(Session session) throws IOException {
+        File backups=game.backupDirectory();
+        ProfileConfig saved=firstApplyConfig(backups);
+        if(saved==null) saved=VerifiedProfile.oldestSavedOriginal(backups);
+        if(saved!=null) return session.config.restoreResolutions(saved);
+        if(session.verified.hasOfficialBaseline()) return session.verified.originalEntry();
+        throw new IOException("没有可用的原始分辨率备份");
+    }
+
+    private static ProfileConfig firstApplyConfig(File backups) {
+        File[] directories=backups.listFiles(file->file.isDirectory()&&file.getName().startsWith("revert "));
+        if(directories==null) return null;
+        Arrays.sort(directories,Comparator.comparing(File::getName));
+        for(File dir:directories) {
+            try {
+                JSONObject record=new JSONObject(new String(readLimited(new File(dir,"change.json"),32000),StandardCharsets.UTF_8));
+                if(!"apply".equals(record.optString("action"))) continue;
+                return new ProfileConfig(readLimited(new File(dir,"before-entry.bytes"),1000000));
+            } catch(IOException | JSONException ignored) { }
+        }
+        return null;
     }
 
     private byte[] undoEntry(Session session) throws Exception {

@@ -143,16 +143,17 @@ public final class ProfileConfig {
         replace(result,span(table.name,table.size()-1,"height"),spec.height);
     }
 
-    public byte[] restoreResolutions(ProfileConfig official) throws IOException {
+    /** Copy saved highest grades into matching tables in the current entry. */
+    public byte[] restoreResolutions(ProfileConfig saved) throws IOException {
         byte[] result = bytes.clone();
-        if(!tables.keySet().equals(official.tables.keySet())) throw new IOException("原始配置的分辨率表集合不符");
-        // Normalize only fields owned by this helper. Lower grades, hardware
-        // rules, and every unrelated byte must still pass the full-pack hash.
+        boolean matched=false;
         for(ResolutionTable table:tables.values()) {
-            ResolutionTable original=official.table(table.name);
-            if(table.size()!=original.size()) throw new IOException("原始配置档位数量不符："+table.name);
+            ResolutionTable original=saved.tables.get(table.name);
+            if(original==null) continue;
             replaceHighest(result,table,original.highest());
+            matched=true;
         }
+        if(!matched) throw new IOException("原始档位备份与当前配置没有同名分辨率表");
         return result;
     }
 
