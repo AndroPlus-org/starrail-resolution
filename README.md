@@ -2,7 +2,7 @@
 
 通过修改设备配置资源，调整《崩坏：星穹铁道》官方国服、Bilibili 服和国际服的 3D 渲染分辨率。支持 **Root / Shizuku 授权**，目标尺寸按设备屏幕比例生成。
 
-**最近发布版本：1.5.2** · [下载签名 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.5.2/StarRailResolution-1.5.2.apk) · [发布说明](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.5.2)
+**最近发布版本：1.6.0** · [下载签名 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.6.0/StarRailResolution-1.6.0.apk) · [发布说明](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.6.0)
 
 ## 功能
 
