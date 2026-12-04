@@ -19,7 +19,7 @@ final class ShizukuGateway implements PrivilegedGateway {
     ShizukuGateway(Context context,GameTarget game) {this.context=context.getApplicationContext();this.game=game;}
 
     @Override public JSONObject execute(String action,Integer width) throws Exception {
-        if(!java.util.Arrays.asList("status","apply","official","undo","selftest").contains(action)) throw new IOException("未知操作");
+        if(!PrivilegedGateway.isUserAction(action) && !"selftest".equals(action)) throw new IOException("未知操作");
         if(!Shizuku.pingBinder()) throw new IOException("Shizuku 未运行，请先启动 Shizuku 后重新检测");
         if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED) throw new IOException("尚未授予 Shizuku 权限");
         CompletableFuture<IFileWorker> connected=new CompletableFuture<>();

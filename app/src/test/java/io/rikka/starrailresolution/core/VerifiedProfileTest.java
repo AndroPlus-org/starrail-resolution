@@ -125,6 +125,15 @@ public class VerifiedProfileTest {
         assertThrows(IOException.class,()->VerifiedProfile.inspect(pack,location,truncated,backups));
     }
 
+    @Test public void authenticatesCombinedFpsAndResolutionEditsWithoutPriorBackup() throws Exception {
+        prepare(ConfigTest.resource("Android-4.7.0.bytes"));
+        ProfileConfig changed=new ProfileConfig(new ProfileConfig(official).changeHighest(new ResolutionSpec(1620,1080)));
+        writeEntry(changed.frameRateMenu("Adreno (TM) 830").change(true));
+        VerifiedProfile verified=inspect();
+        assertArrayEquals(official,verified.originalEntry());
+        assertTrue(verified.config.frameRateMenu("Adreno (TM) 830").enabled());
+    }
+
     @Test public void refusesConflictingOriginalBackup() throws Exception {
         prepare(ConfigTest.resource("Android-4.7.0.bytes"));
         VerifiedProfile verified=inspect();verified.retainOriginal(backups);

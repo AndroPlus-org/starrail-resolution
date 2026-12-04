@@ -25,7 +25,8 @@ public final class MainActivity extends Activity {
     private TextView state,current,details,selectionDimensions,rangeMinimum,rangeMaximum,preview,notice,diagnostics;
     private SeekBar resolutionSlider;
     private GridLayout presetGrid;
-    private Button apply,undo,restore,refresh;
+    private Button apply,undo,restore,refresh,frameRateButton;
+    private TextView frameRateStatus;
     private ProgressBar progress;
     private PrivilegedGateway gateway;
     private RadioGroup authorization;
@@ -91,7 +92,7 @@ public final class MainActivity extends Activity {
             if(body.getLayoutParams().width!=wanted) { body.getLayoutParams().width=wanted;body.requestLayout(); }
         });
         add(body,label("星铁分辨率助手",27,TEXT,true),0);
-        add(body,label("调整 3D 清晰度，保留其他画质设置",14,MUTED,false),8);
+        add(body,label("调整 3D 分辨率与游戏内帧率选项",14,MUTED,false),8);
         addGameSelection(body);
         addAuthorization(body);
         state=label("正在检测授权与资源",13,ACCENT,false);add(body,state,16);
@@ -135,7 +136,7 @@ public final class MainActivity extends Activity {
                 rememberSelection();
             }
         });
-        apply=button("应用并全屏重启游戏",true);apply.setOnClickListener(v-> {
+        apply=button("应用分辨率并重启游戏",true);apply.setOnClickListener(v-> {
             try {
                 int value=resolutionSlider.getProgress();
                 ResolutionSpec.forLongEdge(value,screenWidth,screenHeight);
@@ -143,6 +144,12 @@ public final class MainActivity extends Activity {
                 run("apply",value);
             } catch(Exception e) { showMessage(e.getMessage(),false); }
         });add(body,apply,18);
+        LinearLayout frameRate=card(body,16);
+        add(frameRate,label("游戏内 120 帧选项",19,TEXT,true),0);
+        frameRateStatus=label("待检测",14,MUTED,false);add(frameRate,frameRateStatus,8);
+        frameRateButton=button("显示 120 帧选项并重启",false);
+        frameRateButton.setOnClickListener(v->run(latest.optBoolean("fpsMenuEnabled")?"fps-off":"fps-on",null));
+        add(frameRate,frameRateButton,10);
         notice=label("",14,MUTED,false);notice.setTextIsSelectable(true);add(body,notice,12);
         LinearLayout recovery=card(body,16);add(recovery,label("备份与恢复",19,TEXT,true),0);
         undo=button("撤销上次修改",false);undo.setOnClickListener(v->run("undo",null));add(recovery,undo,12);
@@ -343,6 +350,13 @@ public final class MainActivity extends Activity {
         if(apply==null) return;
         for(Button button:actions) button.setEnabled(!busy);
         apply.setEnabled(!busy&&ready);
+        boolean menuOn=ready && latest!=null && latest.optBoolean("fpsMenuEnabled");
+        boolean canChange=ready && latest!=null && latest.optBoolean("canChangeFpsMenu");
+        frameRateButton.setEnabled(!busy && canChange);
+        frameRateButton.setText(menuOn?"隐藏 120 帧选项并重启":"显示 120 帧选项并重启");
+        frameRateStatus.setText(!ready?"待检测":!canChange?latest.optString("fpsMenuError","当前配置无法调整帧率选项"):
+            menuOn?"已显示。可在游戏的「图像 → 帧率」中选择 120。":
+            latest.optBoolean("fpsMenuPartial")?"部分匹配档位已开放，可统一显示。":"当前未开放。启用后，可在游戏的「图像 → 帧率」中选择 120。");
         restore.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canRestoreOriginal"));
         undo.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canUndo"));
         refresh.setEnabled(!busy);resolutionSlider.setEnabled(!busy);

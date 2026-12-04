@@ -14,6 +14,7 @@ public final class ProfileConfig {
     private final Map<String, Span> spans = new HashMap<>();
     private final Map<String, ResolutionTable> tables = new LinkedHashMap<>();
     private final Map<String, Object> devices;
+    private final Map<String, Object> root;
     private int position;
 
     private static final class Span {
@@ -55,7 +56,7 @@ public final class ProfileConfig {
     public ProfileConfig(byte[] input) throws IOException {
         if (input.length < 100 || input.length > 1000000) throw new IOException("设备配置大小异常");
         bytes = input.clone();
-        Map<String,Object> root=(Map<String,Object>)read("Root", "", 0);
+        root=(Map<String,Object>)read("Root", "", 0);
         if (position != bytes.length) throw new IOException("设备配置尾部存在未识别数据");
         devices=(Map<String,Object>)root.get("deviceSettings");
         if(devices==null) throw new IOException("设备配置缺少 deviceSettings");
@@ -77,6 +78,56 @@ public final class ProfileConfig {
             tables.put(device.getKey(),new ResolutionTable(device.getKey(),entries));
         }
         if(tables.isEmpty()) throw new IOException("设备配置没有可编辑的分辨率表");
+    }
+
+    public FrameRateMenu frameRateMenu(String gpu) {return new FrameRateMenu(this,gpu);}
+
+    // FrameRateMenu edits a freshly decoded copy. Keep the source bytes immutable
+    // so previewing support can never change a subsequent resolution transaction.
+    Map<String,Object> deviceSettings() {return devices;}
+    byte[] originalBytes() {return bytes.clone();}
+    byte[] encode() throws IOException {
+        ByteArrayOutputStream encoded=new ByteArrayOutputStream(bytes.length);
+        write(encoded,"Root",root);
+        return encoded.toByteArray();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void write(ByteArrayOutputStream out,String type,Object value) throws IOException {
+        if(type.equals("int")) {
+            int n=(Integer)value;
+            writeUnsigned(out,Integer.toUnsignedLong((n<<1)^(n>>31)));
+        } else if(type.equals("bool")) {
+            out.write(Boolean.TRUE.equals(value)?1:0);
+        } else if(type.equals("str")) {
+            byte[] utf8=((String)value).getBytes(StandardCharsets.UTF_8);
+            writeUnsigned(out,utf8.length);out.write(utf8);
+        } else if(type.startsWith("[]")) {
+            List<?> list=(List<?>)value;write(out,"int",list.size());
+            for(Object item:list) write(out,type.substring(2),item);
+        } else if(type.startsWith("{}")) {
+            Map<String,Object> entries=(Map<String,Object>)value;write(out,"int",entries.size());
+            for(Map.Entry<String,Object> entry:entries.entrySet()) {
+                write(out,"str",entry.getKey());write(out,type.substring(2),entry.getValue());
+            }
+        } else {
+            String[] fields=SCHEMAS.get(type);
+            Map<String,Object> object=(Map<String,Object>)value;
+            int mask=0;
+            for(int i=0;i<fields.length;i++) {
+                if(object.containsKey(fields[i].substring(0,fields[i].indexOf(':')))) mask|=1<<i;
+            }
+            writeUnsigned(out,mask);
+            for(int i=0;i<fields.length;i++) if((mask&(1<<i))!=0) {
+                int separator=fields[i].indexOf(':');
+                write(out,fields[i].substring(separator+1),object.get(fields[i].substring(0,separator)));
+            }
+        }
+    }
+
+    private static void writeUnsigned(ByteArrayOutputStream out,long value) {
+        while(value>=128) {out.write((int)(value&127)|128);value>>>=7;}
+        out.write((int)value);
     }
 
     public List<ResolutionTable> resolutionTables() {return Collections.unmodifiableList(new ArrayList<>(tables.values()));}

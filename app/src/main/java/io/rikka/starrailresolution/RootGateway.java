@@ -15,7 +15,7 @@ final class RootGateway implements PrivilegedGateway {
     RootGateway(Context context,GameTarget game) {apk=context.getApplicationInfo().sourceDir;this.game=game;}
 
     @Override public JSONObject execute(String action,Integer width) throws Exception {
-        if(!java.util.Arrays.asList("status","apply","official","undo").contains(action)) throw new IOException("未知操作");
+        if(!PrivilegedGateway.isUserAction(action)) throw new IOException("未知操作");
         String command="CLASSPATH="+quote(apk)+" /system/bin/app_process /system/bin "
             +RootMain.class.getName()+" --package "+quote(game.packageName)+" "+action+(width==null?"":" "+width);
         Process process=new ProcessBuilder("su","-c",command).redirectErrorStream(true).start();

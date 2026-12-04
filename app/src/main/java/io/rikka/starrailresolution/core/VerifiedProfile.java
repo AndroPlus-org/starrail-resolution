@@ -31,24 +31,38 @@ public final class VerifiedProfile {
         Set<String> seen=new HashSet<>();
         seen.add(Hashing.sha256(entry));
 
+        // Decode the optional frame-rate edit separately from resolution changes.
+        // The same manifest check below authenticates every reconstruction, even
+        // when a hotfix has moved the entry or no local backup predates the edit.
+        byte[] withoutMenu=null;
+        try {withoutMenu=FrameRateMenu.baselineCandidate(config);}
+        catch(IOException unsupportedFpsLayout) { /* Resolution-only editing remains available. */ }
+        ProfileConfig normalizedConfig=withoutMenu==null?config:new ProfileConfig(withoutMenu);
+        addNormalizedCandidate(withoutMenu,normalizedCandidates,seen);
+
         if(backups!=null) {
             File saved=officialFile(backups,location);
-            addNormalizedFromOfficial(config,readCandidateFile(saved),normalizedCandidates,seen);
+            byte[] savedEntry=readCandidateFile(saved);
+            // Native flags may already have existed and changed without any
+            // layout compaction. The saved entry from this generation is also
+            // a candidate; its filename alone never proves it is authentic.
+            if(savedEntry!=null && savedEntry.length==location.size) addNormalizedCandidate(savedEntry,normalizedCandidates,seen);
+            addNormalizedFromOfficial(normalizedConfig,savedEntry,normalizedCandidates,seen);
             File fullBaseline=new File(backups,"baseline-"+location.packMd5+".bytes");
             if(fullBaseline.isFile() && fullBaseline.length()==location.packSize) {
-                try {addNormalizedFromOfficial(config,ResourceTransaction.readEntry(fullBaseline,location),normalizedCandidates,seen);}
+                try {addNormalizedFromOfficial(normalizedConfig,ResourceTransaction.readEntry(fullBaseline,location),normalizedCandidates,seen);}
                 catch(IOException ignored) { }
             }
             File[] priorOriginals=originalFiles(backups);
             for(int i=priorOriginals.length-1;i>=0;i--) {
                 File file=priorOriginals[i];
                 if(file.equals(saved)) continue;
-                addNormalizedFromOfficial(config,readCandidateFile(file),normalizedCandidates,seen);
+                addNormalizedFromOfficial(normalizedConfig,readCandidateFile(file),normalizedCandidates,seen);
             }
         }
-        try {addNormalizedCandidate(config.restoreKnownOfficialHighest(),normalizedCandidates,seen);}
+        try {addNormalizedCandidate(normalizedConfig.restoreKnownOfficialHighest(),normalizedCandidates,seen);}
         catch(IOException ignored) { }
-        try {addNormalizedCandidate(config.legacyOriginalEntry(),normalizedCandidates,seen);}
+        try {addNormalizedCandidate(normalizedConfig.legacyOriginalEntry(),normalizedCandidates,seen);}
         catch(IOException ignored) { }
 
         for(byte[] normalized:normalizedCandidates) {

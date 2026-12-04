@@ -49,7 +49,7 @@ public final class RootMain {
                 args=Arrays.copyOfRange(args,2,args.length);
             }
             String action=args[0];
-            if(!Arrays.asList("status","apply","official","undo","selftest").contains(action)) throw new IOException("未知操作");
+            if(!PrivilegedGateway.isUserAction(action) && !"selftest".equals(action)) throw new IOException("未知操作");
             if(action.equals("selftest")) {
                 response.put("ok",true).put("message",selfTest());
             } else if(action.equals("status")) {
@@ -68,10 +68,12 @@ public final class RootMain {
                     if(action.equals("apply")) {
                         if(args.length!=2) throw new IOException("缺少目标分辨率");
                         replacement=session.config.changeHighest(ResolutionSpec.forLongEdge(Integer.parseInt(args[1]),session.screenWidth,session.screenHeight));
+                    } else if(action.equals("fps-on") || action.equals("fps-off")) {
+                        replacement=session.config.frameRateMenu(session.gpu).change(action.equals("fps-on"));
                     } else if(action.equals("official")) replacement=restoreEntry(session);
                     else replacement=undoEntry(session);
                     if(Arrays.equals(session.entry,replacement)) {
-                        response=status(session).put("ok",true).put("message","当前已是所选档位，无需重启");
+                        response=status(session).put("ok",true).put("message","当前配置已生效，无需重启");
                     } else {
                         // Probe creation and same-directory atomic rename
                         // before stopping the game. Shizuku's shell UID may
@@ -106,6 +108,8 @@ public final class RootMain {
                                         .put("afterRectangle",new JSONArray(new int[]{target.width,target.height}))
                                         .put("screen",new JSONArray(new int[]{session.screenWidth,session.screenHeight}))
                                         .put("profileChanges",profileChanges(session.config,changedConfig))
+                                        .put("frameRateMenuBefore",session.config.frameRateMenu(session.gpu).enabled())
+                                        .put("frameRateMenuAfter",changedConfig.frameRateMenu(session.gpu).enabled())
                                         .put("internal3dDirectlyMeasured",false);
                                     writeJson(new File(dir,"change.json"),record);
                                 } catch(JSONException e) { throw new IOException(e); }
@@ -171,7 +175,7 @@ public final class RootMain {
             JSONObject vulkan=new JSONObject(command("cmd","gpu","vkjson"));
             gpu=vulkan.getJSONArray("devices").getJSONObject(0).getJSONObject("properties").getString("deviceName");
         } catch(Exception error) {
-            // GPU names only choose a preview table. Editing all explicit
+            // GPU names select frame-rate profiles and a resolution preview. Editing all explicit
             // tables must also work on OpenGL-only devices or Android builds
             // without vkjson; retain the actual detection failure for review.
             diagnostics.put("gpuDetectionError",error.toString());
@@ -242,6 +246,10 @@ public final class RootMain {
         String restoreError=null;
         try { restoreEntry(session); }
         catch(IOException error) { restoreError=error.getMessage(); }
+        FrameRateMenu frameRate=session.config.frameRateMenu(session.gpu);
+        String frameRateError=null;
+        try {frameRate.change(!frameRate.enabled());}
+        catch(IOException error) {frameRateError=error.getMessage();}
         JSONArray table=new JSONArray();
         for(int i=0;i<preview.size();i++) {
             ResolutionSpec spec=preview.get(i);
@@ -255,6 +263,9 @@ public final class RootMain {
             .put("previewProfile",session.previewProfile).put("previewProfileOnly",true)
             .put("highestGrade",preview.size()).put("profiles",profileChanges(session.config,session.config))
             .put("predicted",resolution.predictedLabel(session.screenWidth,session.screenHeight))
+            .put("fpsMenuEnabled",frameRate.enabled()).put("fpsMenuPartial",!frameRate.enabled() && frameRate.anyEnabled())
+            .put("canChangeFpsMenu",frameRateError==null)
+            .put("fpsMenuError",frameRateError).put("fpsMenuProfiles",new JSONArray(frameRate.profiles()))
             .put("table",table).put("canUndo",undo).put("canRestoreOriginal",restoreError==null)
             .put("restoreError",restoreError)
             .put("officialVerified",session.verified.hasOfficialBaseline())
@@ -349,7 +360,7 @@ public final class RootMain {
         ProfileConfig saved=firstApplyConfig(backups);
         if(saved==null) saved=VerifiedProfile.oldestSavedOriginal(backups);
         if(saved!=null) return session.config.restoreResolutions(saved);
-        if(session.verified.hasOfficialBaseline()) return session.verified.originalEntry();
+        if(session.verified.hasOfficialBaseline()) return session.config.restoreResolutions(new ProfileConfig(session.verified.originalEntry()));
         throw new IOException("没有可用的原始分辨率备份");
     }
 
@@ -515,6 +526,7 @@ public final class RootMain {
             transaction(location,after,patched.originalEntry(),applied.afterMd5)
                 .apply(fake,location,after,patched.originalEntry(),applied.afterMd5,scratchBackups,journal);
             if(!Hashing.md5(fake).equals(originalMd5)) throw new IOException("模拟恢复自检失败");
+            testFrameRateTransaction(actual,fake,location,scratchBackups,journal);
             int changed=0;while(before[changed]==after[changed]) changed++;
             try(RandomAccessFile partial=new RandomAccessFile(fake,"rw")) {partial.seek(location.offset+changed);partial.writeByte(after[changed]);}
             File interrupted=new File(scratchBackups,"revert z-interrupted");
@@ -536,6 +548,28 @@ public final class RootMain {
             return "真实资源检测与目录权限预检通过；独立副本的备份、写入、恢复及中断修复通过。未修改游戏资源或停止游戏。";
         } finally { deleteScratch(scratch); }
     }
+    private void testFrameRateTransaction(Session actual,File fixture,ResourceManifest.Entry location,File backups,
+                                          ResourceTransaction.Journal journal) throws Exception {
+        // Exercise the wider byte range used by the optional field through the
+        // actual UID's committer. The fixture starts and ends byte-identical to
+        // the installed entry, including a menu already enabled outside the app.
+        FrameRateMenu menu=actual.config.frameRateMenu(actual.gpu);
+        byte[] alternate;
+        try {alternate=menu.change(!menu.enabled());}
+        catch(IOException unavailable) {
+            diagnostics.put("fpsMenuSelfTestSkipped",unavailable.getMessage());return;
+        }
+        String before=Hashing.md5(fixture);
+        ResourceTransaction.Result result=transaction(location,actual.entry,alternate,before)
+            .apply(fixture,location,actual.entry,alternate,before,backups,journal);
+        ProfileConfig reread=new ProfileConfig(ResourceTransaction.readEntry(fixture,location));
+        if(reread.frameRateMenu(actual.gpu).enabled()==menu.enabled()) throw new IOException("120 帧选项写入自检失败");
+        transaction(location,alternate,actual.entry,result.afterMd5)
+            .apply(fixture,location,alternate,actual.entry,result.afterMd5,backups,journal);
+        if(!Hashing.md5(fixture).equals(before)) throw new IOException("120 帧选项撤销自检失败");
+        diagnostics.put("fpsMenuTransactionVerified",true);
+    }
+
     private static void deleteScratch(File file) throws IOException {
         if(file.isDirectory()) { File[] children=file.listFiles();if(children!=null) for(File child:children) deleteScratch(child); }
         Files.deleteIfExists(file.toPath());
