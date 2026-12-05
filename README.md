@@ -1,5 +1,7 @@
 # 星铁分辨率助手
 
+中文 | [日本語](README.ja.md)
+
 通过修改设备配置资源，调整《崩坏：星穹铁道》官方国服、Bilibili 服和国际服的 3D 渲染分辨率。支持 **Root / Shizuku 授权**，目标尺寸按设备屏幕比例生成。
 
 **最近发布版本：1.6.0** · [下载签名 APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.6.0/StarRailResolution-1.6.0.apk) · [发布说明](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.6.0)
@@ -12,6 +14,7 @@
 - 在「游戏内 120 帧选项」中独立显示或隐藏游戏的 120 帧档。助手显示当前设备配置中的状态，游戏内自行选择实际帧率。Y900 国际服 4.7.0 已验证。
 - 连续分辨率滑条与按屏幕长边生成的预设，实时显示完整像素尺寸。
 - 资源校验、修改前备份、撤销、原始档位恢复和中断写入恢复。
+- 界面支持中文和日语（1.7.0 起）。系统或应用语言为日语时，界面与文件助手的错误信息显示为日语；Android 13 及以上支持单独设置应用语言。
 
 ## 授权方式
 
@@ -103,6 +106,7 @@ Root 方式通过独立 `app_process` 调用 APK 自己的 `RootMain`；Shizuku 
 - `core/FileAccessProbe.java`：写入前验证目录创建、同步和原子重命名权限。
 - `core/ResourceTransaction.java`：持久备份、全文件校验和提交策略。
 - `core/InPlaceEntryCommitter.java`：ADB 保留属主的定长写入、失败回退及中断条目恢复。
+- `core/Text.java`：为无法读取 Android 资源的特权进程切换中文与日语提示。
 - `RootMain.java`：版本与设备检查、文件权限、游戏停止/启动、回退操作。
 - `RootGateway.java`：界面与独立 Root 文件助手之间的调用。
 - `PrivilegedGateway.java`、`ShizukuGateway.java`、`ShizukuFileService.java`：统一操作接口及 Shizuku UserService 连接和清理。
@@ -123,12 +127,12 @@ Root 方式通过独立 `app_process` 调用 APK 自己的 `RootMain`；Shizuku 
   -Pandroid.aapt2FromMavenOverride="$ANDROID_SDK_ROOT/build-tools/36.1.0/aapt2"
 ```
 
-未签名 APK 在 `app/build/outputs/apk/release/`。自行分发时须使用自己的密钥签名；自行签名的 APK 无法直接覆盖本项目 Release 中使用另一密钥签名的安装包。项目发布密钥不包含在仓库中，发布 APK 通过 GitHub Releases 分发，并附 SHA-256 校验文件。
+APK 在 `app/build/outputs/apk/release/`。存在 `signing/keystore.properties`（不纳入 git），或设置了环境变量 `STAR_RAIL_SIGNING_STORE_FILE`、`STAR_RAIL_SIGNING_STORE_PASSWORD`、`STAR_RAIL_SIGNING_KEY_ALIAS`、`STAR_RAIL_SIGNING_KEY_PASSWORD` 时，输出用该密钥签名的 `app-release.apk`；否则输出未签名的 `app-release-unsigned.apk`。`keystore.properties` 包含 `storeFile`（相对于 `signing/` 的路径）、`storePassword`、`keyAlias` 和 `keyPassword`。自行分发时须使用自己的密钥签名；自行签名的 APK 无法直接覆盖本项目 Release 中使用另一密钥签名的安装包。项目发布密钥不包含在仓库中，发布 APK 通过 GitHub Releases 分发，并附 SHA-256 校验文件。
 
 ## 验证
 
 自动测试使用实际配置和清单副本，检查资源定位、三次 ADB 修改的精确 SHA-256 一致性、截断和异常数据拒绝、跨哈希缓冲区的替换、整包恢复、过期输入拒绝、备份失败和重命名失败时保留原文件。发布验证摘要见 [docs/VALIDATION.md](docs/VALIDATION.md)，版本说明见 [CHANGELOG.md](CHANGELOG.md)。本地设备日志和回退备份不包含在仓库中。
 
-`ShizukuIntegrationTest` 是独立设备测试入口。先安装助手和同证书签名的测试 APK，在助手中完成 Shizuku 授权，再运行 `adb shell am instrument -w -r io.rikka.starrailresolution.test/io.rikka.starrailresolution.ShizukuIntegrationTest`。它通过真实 Shizuku Binder 检测资源、验证执行 UID，并在独立临时文件上测试备份、修改、恢复；前后核对真实游戏资源的完整 MD5。添加 `-e gamePackage com.miHoYo.hkrpg` 可测试国服，`-e gamePackage com.miHoYo.hkrpg.bilibili` 可测试 B服；默认测试国际服。
+`ShizukuIntegrationTest` 是独立设备测试入口。先安装助手和同证书签名的测试 APK，在助手中完成 Shizuku 授权，再运行 `adb shell am instrument -w -r com.androplus.starrailresolution.test/io.rikka.starrailresolution.ShizukuIntegrationTest`。它通过真实 Shizuku Binder 检测资源、验证执行 UID，并在独立临时文件上测试备份、修改、恢复；前后核对真实游戏资源的完整 MD5。添加 `-e gamePackage com.miHoYo.hkrpg` 可测试国服，`-e gamePackage com.miHoYo.hkrpg.bilibili` 可测试 B服；默认测试国际服。
 
 设备验证仅通过独立文件助手读取真实游戏配置，并在独立测试文件上执行事务；不需要在测试中修改或停止正在运行的游戏。
