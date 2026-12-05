@@ -8,9 +8,10 @@ public final class ResolutionSpec {
 
     public static ResolutionSpec forLongEdge(int pixels, int screenWidth, int screenHeight) throws IOException {
         int longEdge=Math.max(screenWidth,screenHeight),shortEdge=Math.min(screenWidth,screenHeight);
-        if(shortEdge<=0) throw new IOException("屏幕尺寸无效："+screenWidth+" × "+screenHeight);
+        if(shortEdge<=0) throw new IOException(Text.t("屏幕尺寸无效：","画面サイズが無効です：")+screenWidth+" × "+screenHeight);
         if (pixels < minimumLongEdge(longEdge) || pixels > longEdge) {
-            throw new IOException("长边须在 "+minimumLongEdge(longEdge)+" 至 " + longEdge + " 之间");
+            throw new IOException(Text.t("长边须在 "+minimumLongEdge(longEdge)+" 至 " + longEdge + " 之间",
+                "長辺は "+minimumLongEdge(longEdge)+" ～ "+longEdge+" の範囲で指定してください"));
         }
         // Store the requested aspect-correct rectangle directly. A fixed 2:1
         // rectangle undershoots the requested long edge on ultrawide phones

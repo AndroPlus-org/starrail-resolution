@@ -20,7 +20,7 @@ public final class VerifiedProfile {
     public boolean hasOfficialBaseline() {return officialEntry!=null;}
 
     public static VerifiedProfile inspect(File pack,ResourceManifest.Entry location,byte[] entry,File backups) throws IOException {
-        if(pack.length()!=location.packSize || entry.length!=location.size) throw new IOException("资源包或配置长度不符");
+        if(pack.length()!=location.packSize || entry.length!=location.size) throw new IOException(Text.t("资源包或配置长度不符","リソースパックまたは設定の長さが一致しません"));
         ProfileConfig config=new ProfileConfig(entry);
         String currentMd5=Hashing.md5(pack);
         if(currentMd5.equals(location.packMd5)) return new VerifiedProfile(config,currentMd5,entry,location);
@@ -116,18 +116,18 @@ public final class VerifiedProfile {
     }
 
     public byte[] originalEntry() throws IOException {
-        if(officialEntry==null) throw new IOException("当前资源包未认证官方基线，无法自动恢复官方档位；请使用撤销或游戏内资源修复");
+        if(officialEntry==null) throw new IOException(Text.t("当前资源包未认证官方基线，无法自动恢复官方档位；请使用撤销或游戏内资源修复","現在のリソースパックは公式ベースラインとして認証されていないため、公式の段階を自動復元できません。取り消しまたはゲーム内のリソース修復を使用してください"));
         return officialEntry.clone();
     }
 
     public void retainOriginal(File backups) throws IOException {
         if(officialEntry==null) return;
-        if(!backups.isDirectory() && !backups.mkdirs()) throw new IOException("无法创建原始配置备份目录");
+        if(!backups.isDirectory() && !backups.mkdirs()) throw new IOException(Text.t("无法创建原始配置备份目录","元の設定のバックアップ用ディレクトリを作成できません"));
         File destination=officialFile(backups,location);
         if(destination.exists()) {
             if(destination.length()!=officialEntry.length
                     || !Arrays.equals(Files.readAllBytes(destination.toPath()),officialEntry)) {
-                throw new IOException("原始配置备份与当前官方资源不符，未写入游戏");
+                throw new IOException(Text.t("原始配置备份与当前官方资源不符，未写入游戏","元の設定のバックアップが現在の公式リソースと一致しないため、ゲームに書き込みませんでした"));
             }
             return;
         }

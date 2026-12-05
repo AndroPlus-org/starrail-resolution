@@ -18,9 +18,9 @@ public final class ResourceManifest {
 
     public static Entry locate(byte[] manifest) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(manifest));
-        if (in.readInt() != 255 || in.readInt() != 4) throw new IOException("不支持的资源清单格式");
+        if (in.readInt() != 255 || in.readInt() != 4) throw new IOException(Text.t("不支持的资源清单格式","サポートされていないリソースマニフェスト形式です"));
         int packs = in.readInt(), total = in.readInt();
-        if (packs < 1 || packs > 10000 || total < 1 || total > 5000000) throw new IOException("资源清单计数异常");
+        if (packs < 1 || packs > 10000 || total < 1 || total > 5000000) throw new IOException(Text.t("资源清单计数异常","リソースマニフェストの件数が異常です"));
         Entry found = null;
         long seen = 0;
         for (int pack = 0; pack < packs; pack++) {
@@ -28,14 +28,14 @@ public final class ResourceManifest {
             byte[] md5 = new byte[16]; in.readFully(md5);
             String md5String = Hashing.hex(md5);
             long packSize = in.readLong(); int count = in.readInt();
-            if (packSize < 1 || count < 0 || count > total - seen) throw new IOException("资源包信息异常");
+            if (packSize < 1 || count < 0 || count > total - seen) throw new IOException(Text.t("资源包信息异常","リソースパックの情報が異常です"));
             for (int i = 0; i < count; i++) {
                 long hash = in.readLong();
                 long size = Integer.toUnsignedLong(in.readInt());
                 long offset = Integer.toUnsignedLong(in.readInt());
-                if (offset > packSize || size > packSize - offset) throw new IOException("资源条目超出包边界");
+                if (offset > packSize || size > packSize - offset) throw new IOException(Text.t("资源条目超出包边界","リソースエントリがパックの境界を超えています"));
                 if (hash == DEVICE_CONFIG_HASH) {
-                    if (found != null || size < 100 || size > 1000000) throw new IOException("设备配置定位不唯一");
+                    if (found != null || size < 100 || size > 1000000) throw new IOException(Text.t("设备配置定位不唯一","デバイス設定の位置を一意に特定できません"));
                     found = new Entry(md5String, packSize, offset, (int) size);
                 }
             }
@@ -43,9 +43,9 @@ public final class ResourceManifest {
             int languageLength = in.readUnsignedShort();
             byte[] language = new byte[languageLength]; in.readFully(language);
             new String(language, StandardCharsets.UTF_8);
-            if (in.readUnsignedByte() != 128) throw new IOException("不支持的资源封装标志");
+            if (in.readUnsignedByte() != 128) throw new IOException(Text.t("不支持的资源封装标志","サポートされていないリソースのパッケージフラグです"));
         }
-        if (seen != total || in.available() != 0 || found == null) throw new IOException("资源清单不完整或未找到设备配置");
+        if (seen != total || in.available() != 0 || found == null) throw new IOException(Text.t("资源清单不完整或未找到设备配置","リソースマニフェストが不完全か、デバイス設定が見つかりません"));
         return found;
     }
 

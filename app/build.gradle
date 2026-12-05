@@ -3,11 +3,11 @@ android {
     namespace 'io.rikka.starrailresolution'
     compileSdk 36
     defaultConfig {
-        applicationId 'io.rikka.starrailresolution'
+        applicationId 'com.androplus.starrailresolution'
         minSdk 30
         targetSdk 36
-        versionCode 9
-        versionName '1.6.0'
+        versionCode 10
+        versionName '1.7.0'
         testInstrumentationRunner 'io.rikka.starrailresolution.ShizukuIntegrationTest'
     }
     buildFeatures { aidl true }

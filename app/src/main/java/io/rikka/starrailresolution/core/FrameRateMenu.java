@@ -7,6 +7,8 @@ import java.util.regex.PatternSyntaxException;
 
 /** Controls which frame rates the game offers. The player's chosen FPS lives elsewhere. */
 public final class FrameRateMenu {
+    /** Internal GPU name used when the device does not report one; translated only for display. */
+    public static final String UNKNOWN_GPU="未知 GPU";
     private static final String FLAG="Support120FPS";
     private final ProfileConfig source;
     private final List<String> targets;
@@ -29,7 +31,7 @@ public final class FrameRateMenu {
         }
         // Without a GPU name any row can be selected at runtime. Cover every
         // candidate rather than assuming the fallback profile wins.
-        if(gpu==null || gpu.isEmpty() || "未知 GPU".equals(gpu))
+        if(gpu==null || gpu.isEmpty() || UNKNOWN_GPU.equals(gpu))
             targets=Collections.unmodifiableList(new ArrayList<>(source.deviceSettings().keySet()));
         else targets=Collections.unmodifiableList(matched.isEmpty()?fallback:matched);
     }
@@ -43,7 +45,7 @@ public final class FrameRateMenu {
     }
 
     public byte[] change(boolean enable) throws IOException {
-        if(targets.isEmpty()) throw new IOException("未找到适用的帧率配置");
+        if(targets.isEmpty()) throw new IOException(Text.t("未找到适用的帧率配置","適用できるフレームレート設定が見つかりません"));
         boolean matches=targets.stream().allMatch(n->Boolean.TRUE.equals(device(source,n).get(FLAG))==enable);
         if(matches) return source.originalBytes();
         ProfileConfig edited=copyForEditing(source);
@@ -56,7 +58,7 @@ public final class FrameRateMenu {
         }
         int growth=edited.encode().length-source.originalBytes().length;
         if(growth>0 && !GpuRuleSpace.compact(gpuLists(edited),growth))
-            throw new IOException("此资源没有足够的定长空间写入 120 帧选项");
+            throw new IOException(Text.t("此资源没有足够的定长空间写入 120 帧选项","このリソースには 120 FPS オプションを書き込む固定長の空き領域が足りません"));
         return checked(edited,targets,enable);
     }
 
@@ -84,16 +86,16 @@ public final class FrameRateMenu {
         // A schema decoder may accept noncanonical integer encodings. Never
         // silently canonicalize unrelated bytes to make room for this edit.
         byte[] original=source.originalBytes();
-        if(!Arrays.equals(source.encode(),original)) throw new IOException("此资源的编码无法逐字节复现");
+        if(!Arrays.equals(source.encode(),original)) throw new IOException(Text.t("此资源的编码无法逐字节复现","このリソースのエンコードをバイト単位で再現できません"));
         return new ProfileConfig(original);
     }
 
     private static byte[] checked(ProfileConfig edited,List<String> targets,boolean enable) throws IOException {
         byte[] bytes=edited.encode();
-        if(bytes.length!=edited.originalBytes().length) throw new IOException("帧率配置长度校验失败");
+        if(bytes.length!=edited.originalBytes().length) throw new IOException(Text.t("帧率配置长度校验失败","フレームレート設定の長さ検証に失敗しました"));
         ProfileConfig reread=new ProfileConfig(bytes);
         if(!targets.stream().allMatch(n->Boolean.TRUE.equals(device(reread,n).get(FLAG))==enable))
-            throw new IOException("帧率配置回读校验失败");
+            throw new IOException(Text.t("帧率配置回读校验失败","フレームレート設定の読み戻し検証に失敗しました"));
         return bytes;
     }
 

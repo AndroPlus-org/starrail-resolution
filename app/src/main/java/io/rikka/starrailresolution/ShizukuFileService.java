@@ -4,13 +4,13 @@ package io.rikka.starrailresolution;
 public final class ShizukuFileService extends IFileWorker.Stub {
     public ShizukuFileService() { }
 
-    @Override public synchronized String execute(String action,int longEdge,String gamePackage) {
+    @Override public synchronized String execute(String action,int longEdge,String gamePackage,String language) {
         // No shell strings, caller-controlled paths, or game code cross this
         // interface. Each request creates its own worker/diagnostics, because
         // unlike an app_process invocation this Binder process may be reused.
         String[] args="apply".equals(action)
-            ?new String[]{"--package",gamePackage,action,Integer.toString(longEdge)}
-            :new String[]{"--package",gamePackage,action};
+            ?new String[]{"--lang",language,"--package",gamePackage,action,Integer.toString(longEdge)}
+            :new String[]{"--lang",language,"--package",gamePackage,action};
         return RootMain.execute(args).toString();
     }
 
