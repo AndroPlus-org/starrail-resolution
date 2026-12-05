@@ -11,8 +11,27 @@ android {
         testInstrumentationRunner 'io.rikka.starrailresolution.ShizukuIntegrationTest'
     }
     buildFeatures { aidl true }
+    // Release builds are signed with the key in signing/ (excluded from git)
+    // so that every APK can update the previous one. The same values can be
+    // supplied through environment variables, for example on a build server.
+    def signingProperties=new Properties()
+    def signingFile=rootProject.file('signing/keystore.properties')
+    if(signingFile.isFile()) signingFile.withInputStream { signingProperties.load(it) }
+    def signingValue={ String key,String variable -> signingProperties.getProperty(key) ?: System.getenv(variable) }
+    def storePath=signingValue('storeFile','STAR_RAIL_SIGNING_STORE_FILE')
+    signingConfigs {
+        if(storePath) release {
+            storeFile rootProject.file(signingFile.isFile() && signingProperties.getProperty('storeFile')?"signing/$storePath":storePath)
+            storePassword signingValue('storePassword','STAR_RAIL_SIGNING_STORE_PASSWORD')
+            keyAlias signingValue('keyAlias','STAR_RAIL_SIGNING_KEY_ALIAS')
+            keyPassword signingValue('keyPassword','STAR_RAIL_SIGNING_KEY_PASSWORD')
+        }
+    }
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if(storePath) signingConfig signingConfigs.release
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
