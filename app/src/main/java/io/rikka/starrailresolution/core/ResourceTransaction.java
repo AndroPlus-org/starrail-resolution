@@ -26,17 +26,17 @@ public final class ResourceTransaction {
     public Result apply(File pack, ResourceManifest.Entry location, byte[] expectedBefore,
                         byte[] after, String expectedMd5, File backupRoot, Journal journal) throws IOException {
         if(expectedBefore.length!=location.size || after.length!=location.size || pack.length()!=location.packSize) {
-            throw new IOException("资源包大小或替换范围不匹配");
+            throw new IOException(Text.t("资源包大小或替换范围不匹配","リソースパックのサイズまたは置換範囲が一致しません"));
         }
         if(!Hashing.md5(pack).equals(expectedMd5) || !Arrays.equals(readEntry(pack,location),expectedBefore)) {
-            throw new IOException("资源在检测后发生变化，请重新检测");
+            throw new IOException(Text.t("资源在检测后发生变化，请重新检测","検出後にリソースが変化しました。再検出してください"));
         }
-        if(Arrays.equals(expectedBefore,after)) throw new IOException("当前已经是所选分辨率，无需修改");
+        if(Arrays.equals(expectedBefore,after)) throw new IOException(Text.t("当前已经是所选分辨率，无需修改","すでに選択した解像度になっているため、変更は不要です"));
         String afterMd5=Hashing.substitutedMd5(pack,location.offset,after);
-        if(!backupRoot.isDirectory() && !backupRoot.mkdirs()) throw new IOException("无法创建备份目录");
+        if(!backupRoot.isDirectory() && !backupRoot.mkdirs()) throw new IOException(Text.t("无法创建备份目录","バックアップ用ディレクトリを作成できません"));
         String stamp=new SimpleDateFormat("yyyyMMdd-HHmmss-SSS",Locale.ROOT).format(new Date());
         File backup=new File(backupRoot,"revert "+stamp+"-"+UUID.randomUUID().toString().substring(0,8));
-        if(!backup.mkdir()) throw new IOException("无法创建本次回退备份");
+        if(!backup.mkdir()) throw new IOException(Text.t("无法创建本次回退备份","今回の取り消し用バックアップを作成できません"));
         writeSynced(new File(backup,"before-entry.bytes"),expectedBefore);
         writeSynced(new File(backup,"after-entry.bytes"),after);
         journal.prepared(backup,expectedMd5,afterMd5);
@@ -49,7 +49,7 @@ public final class ResourceTransaction {
         if(!baseline.exists()) {
             File temporary=new File(backupRoot,baseline.getName()+".tmp");
             copySynced(pack,temporary);
-            if(!Hashing.md5(temporary).equals(expectedMd5)) throw new IOException("完整备份校验失败，未写入游戏");
+            if(!Hashing.md5(temporary).equals(expectedMd5)) throw new IOException(Text.t("完整备份校验失败，未写入游戏","完全バックアップの検証に失敗したため、ゲームに書き込みませんでした"));
             Files.move(temporary.toPath(),baseline.toPath(),StandardCopyOption.ATOMIC_MOVE);
             writeSynced(new File(backupRoot,baseline.getName()+".md5"),(expectedMd5+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -61,24 +61,24 @@ public final class ResourceTransaction {
                 file.seek(location.offset);file.write(after);file.getFD().sync();
             }
             if(prepared.length()!=location.packSize || !Hashing.md5(prepared).equals(afterMd5)) {
-                throw new IOException("待写入文件校验失败，原文件未替换");
+                throw new IOException(Text.t("待写入文件校验失败，原文件未替换","書き込み予定ファイルの検証に失敗したため、元のファイルを置き換えませんでした"));
             }
-            if(!Hashing.md5(pack).equals(expectedMd5)) throw new IOException("游戏资源已变化，取消替换");
+            if(!Hashing.md5(pack).equals(expectedMd5)) throw new IOException(Text.t("游戏资源已变化，取消替换","ゲームリソースが変化したため、置き換えを中止しました"));
             // Root uses metadata-preserving atomic rename. ADB uses a synced
             // entry patch to keep the existing app-owned inode, with rollback
             // on I/O failure and journal-based recovery after interruption.
             committer.replace(prepared,pack);
             if(pack.length()!=location.packSize || !Hashing.md5(pack).equals(afterMd5)) {
-                throw new IOException("写入后的完整文件校验异常；回退备份已保留");
+                throw new IOException(Text.t("写入后的完整文件校验异常；回退备份已保留","書き込み後のファイル全体の検証で異常がありました。取り消し用バックアップは保持されています"));
             }
             try { journal.completed(backup,afterMd5); }
-            catch(IOException error) { throw new IOException("配置已写入并校验，但回退记录更新失败，请重新检测",error); }
+            catch(IOException error) { throw new IOException(Text.t("配置已写入并校验，但回退记录更新失败，请重新检测","設定の書き込みと検証は完了しましたが、取り消し記録の更新に失敗しました。再検出してください"),error); }
             return new Result(expectedMd5,afterMd5,backup);
         } finally { Files.deleteIfExists(prepared.toPath()); }
     }
 
     public static byte[] readEntry(File pack, ResourceManifest.Entry location) throws IOException {
-        if(location.offset<0 || location.size<1 || location.offset>pack.length()-location.size) throw new IOException("配置范围无效");
+        if(location.offset<0 || location.size<1 || location.offset>pack.length()-location.size) throw new IOException(Text.t("配置范围无效","設定の範囲が無効です"));
         byte[] bytes=new byte[location.size];
         try(RandomAccessFile file=new RandomAccessFile(pack,"r")) { file.seek(location.offset);file.readFully(bytes); }
         return bytes;

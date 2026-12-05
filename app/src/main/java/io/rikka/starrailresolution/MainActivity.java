@@ -10,7 +10,9 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 import io.rikka.starrailresolution.core.ResolutionSpec;
+import io.rikka.starrailresolution.core.FrameRateMenu;
 import io.rikka.starrailresolution.core.GameTarget;
+import io.rikka.starrailresolution.core.Text;
 import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -41,7 +43,7 @@ public final class MainActivity extends Activity {
         if(code!=SHIZUKU_PERMISSION_REQUEST || !permissionPending || isDestroyed()) return;
         permissionPending=false;setBusy(false);
         if(result==PackageManager.PERMISSION_GRANTED) executeAction(pendingAction,pendingWidth);
-        else authorizationFailed("Shizuku 授权被拒绝，可在 Shizuku 的授权应用管理中允许后重新检测");
+        else authorizationFailed(getString(R.string.shizuku_permission_denied));
     });
     private final Shizuku.OnBinderReceivedListener binderReceived=()->runOnUiThread(this::updateAuthorizationStatus);
     private final Shizuku.OnBinderDeadListener binderDead=()->runOnUiThread(()-> {
@@ -49,14 +51,17 @@ public final class MainActivity extends Activity {
         updateAuthorizationStatus();
         if(useShizuku && permissionPending) {
             permissionPending=false;setBusy(false);
-            authorizationFailed("Shizuku 在授权期间停止，请重新启动后检测");
-        } else if(useShizuku && !busy) authorizationFailed("Shizuku 已停止，请重新启动后检测");
+            authorizationFailed(getString(R.string.shizuku_stopped_during_auth));
+        } else if(useShizuku && !busy) authorizationFailed(getString(R.string.shizuku_stopped));
     });
     private JSONObject latest;
     private int screenWidth,screenHeight;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Messages from the privileged worker follow the Activity language,
+        // including a per-app language selected in the system settings.
+        Text.setLanguage(getResources().getConfiguration().getLocales().get(0).getLanguage());
         Point size=new Point();getWindowManager().getDefaultDisplay().getRealSize(size);
         screenWidth=Math.max(size.x,size.y);screenHeight=Math.min(size.x,size.y);
         try {selectedGame=GameTarget.forPackage(getPreferences(MODE_PRIVATE).getString("gamePackage",GameTarget.INTERNATIONAL.packageName));}
@@ -91,22 +96,22 @@ public final class MainActivity extends Activity {
             int wanted=Math.min(available,dp(760));
             if(body.getLayoutParams().width!=wanted) { body.getLayoutParams().width=wanted;body.requestLayout(); }
         });
-        add(body,label("星铁分辨率助手",27,TEXT,true),0);
-        add(body,label("调整 3D 分辨率与游戏内帧率选项",14,MUTED,false),8);
+        add(body,label(getString(R.string.app_name),27,TEXT,true),0);
+        add(body,label(getString(R.string.subtitle),14,MUTED,false),8);
         addGameSelection(body);
         addAuthorization(body);
-        state=label("正在检测授权与资源",13,ACCENT,false);add(body,state,16);
+        state=label(getString(R.string.state_detecting),13,ACCENT,false);add(body,state,16);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);
         progress.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));add(body,progress,12);
 
         LinearLayout currentCard=card(body,20);
-        add(currentCard,label("当前最高分辨率档",13,MUTED,false),0);
-        current=label("读取中",36,TEXT,true);add(currentCard,current,10);
-        details=label("检测后显示当前档位与设备信息。",13,MUTED,false);add(currentCard,details,8);
+        add(currentCard,label(getString(R.string.current_highest_label),13,MUTED,false),0);
+        current=label(getString(R.string.loading),36,TEXT,true);add(currentCard,current,10);
+        details=label(getString(R.string.details_placeholder),13,MUTED,false);add(currentCard,details,8);
 
-        LinearLayout selection=card(body,16);add(selection,label("拖动调整 3D 分辨率",19,TEXT,true),0);
+        LinearLayout selection=card(body,16);add(selection,label(getString(R.string.slider_title),19,TEXT,true),0);
         selectionDimensions=label("",34,TEXT,true);add(selection,selectionDimensions,14);
-        add(selection,label("长边 × 短边 · 像素",13,MUTED,false),4);
+        add(selection,label(getString(R.string.dimension_caption),13,MUTED,false),4);
         resolutionSlider=new SeekBar(this);
         // Android clamps a new minimum to the widget's existing maximum.
         // Set the real maximum first so the default maximum of 100 cannot
@@ -116,7 +121,7 @@ public final class MainActivity extends Activity {
         resolutionSlider.setProgressTintList(ColorStateList.valueOf(ACCENT));
         resolutionSlider.setThumbTintList(ColorStateList.valueOf(ACCENT));
         resolutionSlider.setProgressBackgroundTintList(ColorStateList.valueOf(0xff3a475d));
-        resolutionSlider.setContentDescription("调整 3D 分辨率");add(selection,resolutionSlider,12);
+        resolutionSlider.setContentDescription(getString(R.string.slider_description));add(selection,resolutionSlider,12);
         LinearLayout range=new LinearLayout(this);range.setOrientation(LinearLayout.HORIZONTAL);
         rangeMinimum=label("",12,MUTED,false);rangeMaximum=label("",12,MUTED,false);rangeMaximum.setGravity(Gravity.END);
         range.addView(rangeMinimum,new LinearLayout.LayoutParams(0,-2,1));
@@ -136,7 +141,7 @@ public final class MainActivity extends Activity {
                 rememberSelection();
             }
         });
-        apply=button("应用分辨率并重启游戏",true);apply.setOnClickListener(v-> {
+        apply=button(getString(R.string.apply_resolution),true);apply.setOnClickListener(v-> {
             try {
                 int value=resolutionSlider.getProgress();
                 ResolutionSpec.forLongEdge(value,screenWidth,screenHeight);
@@ -145,24 +150,24 @@ public final class MainActivity extends Activity {
             } catch(Exception e) { showMessage(e.getMessage(),false); }
         });add(body,apply,18);
         LinearLayout frameRate=card(body,16);
-        add(frameRate,label("游戏内 120 帧选项",19,TEXT,true),0);
-        frameRateStatus=label("待检测",14,MUTED,false);add(frameRate,frameRateStatus,8);
-        frameRateButton=button("显示 120 帧选项并重启",false);
+        add(frameRate,label(getString(R.string.fps_title),19,TEXT,true),0);
+        frameRateStatus=label(getString(R.string.not_detected),14,MUTED,false);add(frameRate,frameRateStatus,8);
+        frameRateButton=button(getString(R.string.fps_show),false);
         frameRateButton.setOnClickListener(v->run(latest.optBoolean("fpsMenuEnabled")?"fps-off":"fps-on",null));
         add(frameRate,frameRateButton,10);
         notice=label("",14,MUTED,false);notice.setTextIsSelectable(true);add(body,notice,12);
-        LinearLayout recovery=card(body,16);add(recovery,label("备份与恢复",19,TEXT,true),0);
-        undo=button("撤销上次修改",false);undo.setOnClickListener(v->run("undo",null));add(recovery,undo,12);
-        restore=button("恢复原始分辨率档位",false);restore.setOnClickListener(v->run("official",null));add(recovery,restore,8);
-        add(recovery,label("每次写入和撤销都会留存回退记录。备份保存在 Download/StarRailResolution。",12,MUTED,false),10);
-        refresh=button("重新检测",false);refresh.setOnClickListener(v->run("status",null));add(body,refresh,16);
-        add(body,label("修改各设备分辨率表的最高档，请在游戏内选择最高可用的分辨率档位。应用会退出并重启所选游戏。\n\n国服、B服和国际服分别检测和备份，按实际资源结构判断兼容性。目标尺寸按当前屏幕比例计算，支持 Root 或 Shizuku 授权。",12,MUTED,false),16);
-        Button log=button("查看 / 复制诊断",false);add(body,log,14);
+        LinearLayout recovery=card(body,16);add(recovery,label(getString(R.string.backup_title),19,TEXT,true),0);
+        undo=button(getString(R.string.undo),false);undo.setOnClickListener(v->run("undo",null));add(recovery,undo,12);
+        restore=button(getString(R.string.restore_original),false);restore.setOnClickListener(v->run("official",null));add(recovery,restore,8);
+        add(recovery,label(getString(R.string.backup_note),12,MUTED,false),10);
+        refresh=button(getString(R.string.refresh),false);refresh.setOnClickListener(v->run("status",null));add(body,refresh,16);
+        add(body,label(getString(R.string.footer_note),12,MUTED,false),16);
+        Button log=button(getString(R.string.diagnostics_toggle),false);add(body,log,14);
         diagnostics=label("",12,MUTED,false);diagnostics.setTextIsSelectable(true);diagnostics.setVisibility(View.GONE);add(body,diagnostics,8);
         log.setOnClickListener(v-> {
             diagnostics.setVisibility(diagnostics.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
-            ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("星铁分辨率助手诊断",diagnostics.getText()));
-            Toast.makeText(this,"诊断已复制",Toast.LENGTH_SHORT).show();
+            ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(getString(R.string.diagnostics_clip_label),diagnostics.getText()));
+            Toast.makeText(this,getString(R.string.diagnostics_copied),Toast.LENGTH_SHORT).show();
         });
         setContentView(outer);outer.requestApplyInsets();setBusy(false);
     }
@@ -170,24 +175,24 @@ public final class MainActivity extends Activity {
     private void run(String action,Integer width) {
         if(useShizuku) {
             try {
-                if(!Shizuku.pingBinder()) {authorizationFailed("请先安装并启动 Shizuku，再点「授权并检测」");return;}
-                if(Shizuku.isPreV11()) {authorizationFailed("Shizuku 版本过旧，请更新后重新检测");return;}
+                if(!Shizuku.pingBinder()) {authorizationFailed(getString(R.string.shizuku_not_running_action));return;}
+                if(Shizuku.isPreV11()) {authorizationFailed(getString(R.string.shizuku_outdated));return;}
                 if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED) {
                     if(Shizuku.shouldShowRequestPermissionRationale()) {
-                        authorizationFailed("请在 Shizuku 的授权应用管理中允许本应用后重新检测");return;
+                        authorizationFailed(getString(R.string.shizuku_allow_in_manager));return;
                     }
                     // Keep the requested operation until the asynchronous
                     // permission result arrives. A denial never triggers su
                     // or retries a potentially completed write implicitly.
                     pendingAction=action;pendingWidth=width;permissionPending=true;
-                    setBusy(true);state.setText("等待 Shizuku 授权");
-                    showMessage("请在 Shizuku 提示中允许本应用。",true);
+                    setBusy(true);state.setText(getString(R.string.waiting_shizuku));
+                    showMessage(getString(R.string.allow_in_shizuku_prompt),true);
                     Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST);return;
                 }
             } catch(RuntimeException error) {
                 permissionPending=false;setBusy(false);
                 android.util.Log.w("MainActivity","Shizuku authorization failed",error);
-                authorizationFailed("Shizuku 授权失败："+error.getMessage());return;
+                authorizationFailed(getString(R.string.shizuku_auth_failed,error.getMessage()));return;
             }
         }
         executeAction(action,width);
@@ -196,9 +201,9 @@ public final class MainActivity extends Activity {
     private void executeAction(String action,Integer width) {
         if(isDestroyed()) return;
         PrivilegedGateway selected=gateway;
-        setBusy(true);state.setText(action.equals("status")?"正在读取配置与校验资源…":"正在备份、校验并处理配置…");
-        showMessage(action.equals("status")?(useShizuku?"正在通过 Shizuku 读取并校验资源。":"首次使用请在 Root 管理器提示中授予权限。"):
-            "请稍候，完成后会全屏启动游戏。",true);
+        setBusy(true);state.setText(action.equals("status")?getString(R.string.state_reading):getString(R.string.state_processing));
+        showMessage(action.equals("status")?(useShizuku?getString(R.string.message_reading_shizuku):getString(R.string.message_reading_root)):
+            getString(R.string.message_processing),true);
         worker.submit(()-> {
             JSONObject result;
             try { result=selected.execute(action,width); }
@@ -213,19 +218,21 @@ public final class MainActivity extends Activity {
                 updateAuthorizationStatus();
                 try { diagnostics.setText(output.toString(2)); } catch(JSONException ignored) {diagnostics.setText(output.toString());}
                 if(!output.optBoolean("ok")) {
-                    ready=false;state.setText("未完成 · 详见下方诊断");showMessage(output.optString("error","操作失败"),false);updateEnabled();return;
+                    ready=false;state.setText(getString(R.string.state_failed));showMessage(output.optString("error",getString(R.string.operation_failed)),false);updateEnabled();return;
                 }
                 latest=output;ready=true;
                 screenWidth=output.optInt("screenWidth",screenWidth);screenHeight=output.optInt("screenHeight",screenHeight);
                 current.setText("≈ "+output.optString("predicted"));
-                String info=output.optString("gameLabel",selectedGame.label)+" "+output.optString("version")+" · "+output.optString("gpu");
-                if(output.optInt("grade",-1)!=output.optInt("highestGrade")) info+="\n请在游戏内选择最高可用的分辨率档位。";
+                String gpu=output.optString("gpu");
+                if(FrameRateMenu.UNKNOWN_GPU.equals(gpu)) gpu=getString(R.string.unknown_gpu);
+                String info=output.optString("gameLabel",selectedGame.displayName())+" "+output.optString("version")+" · "+gpu;
+                if(output.optInt("grade",-1)!=output.optInt("highestGrade")) info+="\n"+getString(R.string.choose_highest_grade);
                 details.setText(info);
                 boolean officialVerified=output.optBoolean("officialVerified",true);
-                state.setText(officialVerified?"已连接 · 资源校验通过":"已连接 · 配置结构有效（未认证官方基线）");
-                String defaultMessage="配置已读取。选择目标后应用即可。";
+                state.setText(officialVerified?getString(R.string.state_connected_verified):getString(R.string.state_connected_unverified));
+                String defaultMessage=getString(R.string.message_config_loaded);
                 if(!output.optBoolean("canRestoreOriginal")) {
-                    defaultMessage+=" "+output.optString("restoreError","没有可用的原始分辨率备份")+"。";
+                    defaultMessage+=" "+output.optString("restoreError",getString(R.string.no_original_backup))+"。";
                 }
                 showMessage(output.optString("message",defaultMessage),true);
                 resolutionSlider.setMin(0);resolutionSlider.setMax(screenWidth);
@@ -236,7 +243,7 @@ public final class MainActivity extends Activity {
     }
 
     private void addAuthorization(LinearLayout body) {
-        LinearLayout section=card(body,16);add(section,label("授权方式",16,TEXT,true),0);
+        LinearLayout section=card(body,16);add(section,label(getString(R.string.authorization_title),16,TEXT,true),0);
         authorization=new RadioGroup(this);authorization.setOrientation(LinearLayout.HORIZONTAL);
         rootMethod=new RadioButton(this);rootMethod.setId(View.generateViewId());rootMethod.setText("Root");rootMethod.setTextColor(TEXT);
         shizukuMethod=new RadioButton(this);shizukuMethod.setId(View.generateViewId());shizukuMethod.setText("Shizuku");shizukuMethod.setTextColor(TEXT);
@@ -245,21 +252,21 @@ public final class MainActivity extends Activity {
         authorization.addView(shizukuMethod,new RadioGroup.LayoutParams(0,-2,1));
         authorization.check(useShizuku?shizukuMethod.getId():rootMethod.getId());add(section,authorization,8);
         authorizationStatus=label("",13,MUTED,false);add(section,authorizationStatus,8);updateAuthorizationStatus();
-        Button connect=button("授权并检测",false);connect.setOnClickListener(v->run("status",null));add(section,connect,10);
+        Button connect=button(getString(R.string.authorize_and_detect),false);connect.setOnClickListener(v->run("status",null));add(section,connect,10);
         authorization.setOnCheckedChangeListener((group,id)-> {
             useShizuku=id==shizukuMethod.getId();selectGateway();
             getPreferences(MODE_PRIVATE).edit().putString("authorization",useShizuku?"shizuku":"root").apply();
-            latest=null;ready=false;current.setText("待检测");updateEnabled();
+            latest=null;ready=false;current.setText(getString(R.string.not_detected));updateEnabled();
             updateAuthorizationStatus();run("status",null);
         });
     }
 
     private void addGameSelection(LinearLayout body) {
-        LinearLayout section=card(body,16);add(section,label("游戏版本",16,TEXT,true),0);
+        LinearLayout section=card(body,16);add(section,label(getString(R.string.game_version_title),16,TEXT,true),0);
         gameSelection=new RadioGroup(this);gameSelection.setOrientation(LinearLayout.HORIZONTAL);
         for(GameTarget game:GameTarget.values()) {
             RadioButton choice=new RadioButton(this);choice.setId(View.generateViewId());choice.setTag(game);
-            choice.setText(game.label);choice.setTextColor(TEXT);choice.setButtonTintList(ColorStateList.valueOf(ACCENT));
+            choice.setText(game.displayName());choice.setTextColor(TEXT);choice.setButtonTintList(ColorStateList.valueOf(ACCENT));
             gameSelection.addView(choice,new RadioGroup.LayoutParams(0,-2,1));
             if(game==selectedGame) gameSelection.check(choice.getId());
         }
@@ -267,7 +274,7 @@ public final class MainActivity extends Activity {
         gameSelection.setOnCheckedChangeListener((group,id)-> {
             selectedGame=(GameTarget)group.findViewById(id).getTag();selectGateway();
             getPreferences(MODE_PRIVATE).edit().putString("gamePackage",selectedGame.packageName).apply();
-            latest=null;ready=false;current.setText("待检测");details.setText(selectedGame.label+" · 读取中");
+            latest=null;ready=false;current.setText(getString(R.string.not_detected));details.setText(getString(R.string.game_loading,selectedGame.displayName()));
             updateEnabled();run("status",null);
         });
     }
@@ -276,20 +283,20 @@ public final class MainActivity extends Activity {
 
     private void updateAuthorizationStatus() {
         if(isDestroyed() || authorizationStatus==null) return;
-        String text="Root · 首次使用需在 Root 管理器中允许。";
+        String text=getString(R.string.auth_root_hint);
         if(useShizuku) {
             try {
-                if(!Shizuku.pingBinder()) text="Shizuku 未运行，请先启动后授权。";
-                else if(Shizuku.isPreV11()) text="请更新 Shizuku 后授权。";
-                else if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED) text="Shizuku 已运行，点击授权并检测。";
-                else text="Shizuku 已授权 · "+(Shizuku.getUid()==0?"Root 模式":"ADB 模式");
-            } catch(RuntimeException error) {text="Shizuku 状态读取失败："+error.getMessage();}
+                if(!Shizuku.pingBinder()) text=getString(R.string.auth_shizuku_not_running);
+                else if(Shizuku.isPreV11()) text=getString(R.string.auth_shizuku_update);
+                else if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED) text=getString(R.string.auth_shizuku_ready);
+                else text=getString(R.string.auth_shizuku_granted,getString(Shizuku.getUid()==0?R.string.mode_root:R.string.mode_adb));
+            } catch(RuntimeException error) {text=getString(R.string.auth_shizuku_status_failed,error.getMessage());}
         }
         authorizationStatus.setText(text);
     }
 
     private void authorizationFailed(String message) {
-        ready=false;state.setText("等待授权 · "+(useShizuku?"Shizuku":"Root"));showMessage(message,false);updateEnabled();
+        ready=false;state.setText(getString(R.string.state_waiting_authorization,useShizuku?"Shizuku":"Root"));showMessage(message,false);updateEnabled();
         try {diagnostics.setText(new JSONObject().put("ok",false).put("authorization",useShizuku?"Shizuku":"Root")
             .put("error",message).toString(2));} catch(JSONException ignored) { }
     }
@@ -300,7 +307,7 @@ public final class MainActivity extends Activity {
             int pixels=resolutionSlider.getProgress();
             ResolutionSpec spec=ResolutionSpec.forLongEdge(pixels,screenWidth,screenHeight);
             String dimensions=pixels+" × "+spec.height;
-            selectionDimensions.setText(dimensions);resolutionSlider.setStateDescription(dimensions+" 像素");
+            selectionDimensions.setText(dimensions);resolutionSlider.setStateDescription(getString(R.string.pixels_state,dimensions));
             for(Map.Entry<Button,Integer> preset:presetWidths.entrySet()) {
                 boolean selected=preset.getValue()==pixels;
                 if(preset.getKey().isSelected()!=selected) {
@@ -310,17 +317,17 @@ public final class MainActivity extends Activity {
             int minimum=ResolutionSpec.minimumLongEdge(screenWidth);
             rangeMinimum.setText(minimum+" × "+ResolutionSpec.forLongEdge(minimum,screenWidth,screenHeight).height);
             rangeMaximum.setText(screenWidth+" × "+screenHeight);
-            String text="拖动后点「应用」生效，按屏幕比例保持画面形状。";
+            String text=getString(R.string.preview_hint);
             if(latest!=null) {
                 ResolutionSpec old=new ResolutionSpec(latest.optInt("targetWidth"),latest.optInt("targetHeight"));
                 double ratio=Math.pow(spec.scale(screenWidth,screenHeight)/old.scale(screenWidth,screenHeight),2);
-                text+="\n像素量约为当前的 "+Math.round(ratio*100)+"%";
+                text+="\n"+getString(R.string.preview_pixel_ratio,(int)Math.round(ratio*100));
             }
             preview.setText(text);preview.setTextColor(ACCENT);
         } catch(Exception e) {preview.setText(e.getMessage());preview.setTextColor(MUTED);}
     }
     private void addPresets(LinearLayout selection) {
-        add(selection,label("常用档位",13,MUTED,false),14);
+        add(selection,label(getString(R.string.presets_title),13,MUTED,false),14);
         presetGrid=new GridLayout(this);presetGrid.setColumnCount(3);add(selection,presetGrid,4);
         refreshPresets();
     }
@@ -353,10 +360,10 @@ public final class MainActivity extends Activity {
         boolean menuOn=ready && latest!=null && latest.optBoolean("fpsMenuEnabled");
         boolean canChange=ready && latest!=null && latest.optBoolean("canChangeFpsMenu");
         frameRateButton.setEnabled(!busy && canChange);
-        frameRateButton.setText(menuOn?"隐藏 120 帧选项并重启":"显示 120 帧选项并重启");
-        frameRateStatus.setText(!ready?"待检测":!canChange?latest.optString("fpsMenuError","当前配置无法调整帧率选项"):
-            menuOn?"已显示。可在游戏的「图像 → 帧率」中选择 120。":
-            latest.optBoolean("fpsMenuPartial")?"部分匹配档位已开放，可统一显示。":"当前未开放。启用后，可在游戏的「图像 → 帧率」中选择 120。");
+        frameRateButton.setText(menuOn?getString(R.string.fps_hide):getString(R.string.fps_show));
+        frameRateStatus.setText(!ready?getString(R.string.not_detected):!canChange?latest.optString("fpsMenuError",getString(R.string.fps_unavailable)):
+            menuOn?getString(R.string.fps_enabled):
+            latest.optBoolean("fpsMenuPartial")?getString(R.string.fps_partial):getString(R.string.fps_disabled));
         restore.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canRestoreOriginal"));
         undo.setEnabled(!busy&&ready&&latest!=null&&latest.optBoolean("canUndo"));
         refresh.setEnabled(!busy);resolutionSlider.setEnabled(!busy);
@@ -364,7 +371,7 @@ public final class MainActivity extends Activity {
         if(gameSelection!=null) for(int i=0;i<gameSelection.getChildCount();i++) gameSelection.getChildAt(i).setEnabled(!busy);
     }
     private void showMessage(String text,boolean good) {
-        notice.setText(text==null?"操作失败":text);notice.setTextColor(good?MUTED:0xffffbdab);
+        notice.setText(text==null?getString(R.string.operation_failed):text);notice.setTextColor(good?MUTED:0xffffbdab);
     }
     private LinearLayout card(LinearLayout parent,int margin) {
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
