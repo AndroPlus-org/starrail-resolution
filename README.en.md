@@ -4,7 +4,7 @@
 
 Adjusts the 3D rendering resolution of Honkai: Star Rail (official China, Bilibili and Global versions) by editing the device configuration resource. Supports **root and Shizuku permissions**, and generates target sizes from the device's screen aspect ratio.
 
-**Latest release: 1.6.0** · [Download signed APK](https://github.com/ayasa520/starrail-resolution/releases/download/v1.6.0/StarRailResolution-1.6.0.apk) · [Release notes](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.6.0)
+**[Download the latest signed APK and release notes](https://github.com/AndroPlus-org/starrail-resolution/releases/latest)**
 
 ## Features
 

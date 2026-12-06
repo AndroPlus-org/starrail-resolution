@@ -4,7 +4,7 @@
 
 デバイス設定リソースを書き換えて、『崩壊：スターレイル』の中国版（公式）・bilibili版・国際版の 3D レンダリング解像度を調整します。**Root / Shizuku の権限**に対応し、目標サイズはデバイスの画面比率に合わせて生成します。
 
-**最新リリース：1.6.0** · [署名済み APK をダウンロード](https://github.com/ayasa520/starrail-resolution/releases/download/v1.6.0/StarRailResolution-1.6.0.apk) · [リリースノート](https://github.com/ayasa520/starrail-resolution/releases/tag/v1.6.0)
+**[最新リリースの署名済み APK とリリースノート](https://github.com/AndroPlus-org/starrail-resolution/releases/latest)**
 
 ## 機能
 
