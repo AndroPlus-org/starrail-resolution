@@ -10,21 +10,34 @@ package io.rikka.starrailresolution.core;
  * output does not depend on the JVM locale until a caller selects one.
  */
 public final class Text {
-    public static final String JAPANESE="ja";
-    private static volatile boolean japanese;
+    public static final String CHINESE="zh",JAPANESE="ja",ENGLISH="en";
+    private static volatile String language=CHINESE;
 
     private Text() { }
 
     /** Returns the language tag that the privileged worker should use. */
-    public static String language() {return japanese?JAPANESE:"zh";}
+    public static String language() {return language;}
 
     /** Sets the worker language; unknown or missing tags select Chinese. */
-    public static void setLanguage(String tag) {japanese=isJapanese(tag);}
+    public static void setLanguage(String tag) {language=normalize(tag);}
 
-    public static boolean isJapanese(String tag) {
-        return tag!=null && (tag.equals(JAPANESE) || tag.startsWith(JAPANESE+"-") || tag.startsWith(JAPANESE+"_"));
+    /** Maps a language tag such as ja-JP or en_US to a supported language. */
+    public static String normalize(String tag) {
+        if(matches(tag,JAPANESE)) return JAPANESE;
+        if(matches(tag,ENGLISH)) return ENGLISH;
+        return CHINESE;
     }
 
-    /** Selects the Chinese or Japanese form of one message. */
-    public static String t(String chinese,String japaneseText) {return japanese?japaneseText:chinese;}
+    private static boolean matches(String tag,String language) {
+        return tag!=null && (tag.equals(language) || tag.startsWith(language+"-") || tag.startsWith(language+"_"));
+    }
+
+    /** Selects the Chinese, Japanese or English form of one message. */
+    public static String t(String chinese,String japanese,String english) {
+        switch(language) {
+            case JAPANESE: return japanese;
+            case ENGLISH: return english;
+            default: return chinese;
+        }
+    }
 }

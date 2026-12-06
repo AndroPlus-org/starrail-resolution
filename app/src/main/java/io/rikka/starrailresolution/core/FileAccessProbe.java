@@ -17,7 +17,7 @@ public final class FileAccessProbe {
             ResourceTransaction.writeSynced(source,new byte[]{0});
             Files.move(source.toPath(),destination.toPath(),StandardCopyOption.ATOMIC_MOVE);
         } catch(IOException error) {
-            throw new IOException(Text.t("无法在此目录创建并原子替换文件：","このディレクトリではファイルの作成とアトミックな置き換えができません：")+directory+"；"+error.getMessage(),error);
+            throw new IOException(Text.t("无法在此目录创建并原子替换文件：","このディレクトリではファイルの作成とアトミックな置き換えができません：","Cannot create and atomically replace files in this directory: ")+directory+Text.t("；","；","; ")+error.getMessage(),error);
         } finally {
             if(source!=null) Files.deleteIfExists(source.toPath());
             if(destination!=null) Files.deleteIfExists(destination.toPath());

@@ -32,7 +32,7 @@ public final class Hashing {
                 digest.update(buffer, 0, count); position += count;
             }
             if (replacement != null && (offset < 0 || offset > position - replacement.length)) {
-                throw new IOException(Text.t("替换范围超出资源包边界","置換範囲がリソースパックの境界を超えています"));
+                throw new IOException(Text.t("替换范围超出资源包边界","置換範囲がリソースパックの境界を超えています","Replacement range exceeds the resource pack boundary"));
             }
         }
         return hex(digest.digest());

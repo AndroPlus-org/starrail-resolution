@@ -45,7 +45,7 @@ public final class FrameRateMenu {
     }
 
     public byte[] change(boolean enable) throws IOException {
-        if(targets.isEmpty()) throw new IOException(Text.t("未找到适用的帧率配置","適用できるフレームレート設定が見つかりません"));
+        if(targets.isEmpty()) throw new IOException(Text.t("未找到适用的帧率配置","適用できるフレームレート設定が見つかりません","No applicable frame rate configuration found"));
         boolean matches=targets.stream().allMatch(n->Boolean.TRUE.equals(device(source,n).get(FLAG))==enable);
         if(matches) return source.originalBytes();
         ProfileConfig edited=copyForEditing(source);
@@ -58,7 +58,7 @@ public final class FrameRateMenu {
         }
         int growth=edited.encode().length-source.originalBytes().length;
         if(growth>0 && !GpuRuleSpace.compact(gpuLists(edited),growth))
-            throw new IOException(Text.t("此资源没有足够的定长空间写入 120 帧选项","このリソースには 120 FPS オプションを書き込む固定長の空き領域が足りません"));
+            throw new IOException(Text.t("此资源没有足够的定长空间写入 120 帧选项","このリソースには 120 FPS オプションを書き込む固定長の空き領域が足りません","This resource lacks fixed-length space to write the 120 FPS option"));
         return checked(edited,targets,enable);
     }
 
@@ -86,16 +86,16 @@ public final class FrameRateMenu {
         // A schema decoder may accept noncanonical integer encodings. Never
         // silently canonicalize unrelated bytes to make room for this edit.
         byte[] original=source.originalBytes();
-        if(!Arrays.equals(source.encode(),original)) throw new IOException(Text.t("此资源的编码无法逐字节复现","このリソースのエンコードをバイト単位で再現できません"));
+        if(!Arrays.equals(source.encode(),original)) throw new IOException(Text.t("此资源的编码无法逐字节复现","このリソースのエンコードをバイト単位で再現できません","This resource's encoding cannot be reproduced byte for byte"));
         return new ProfileConfig(original);
     }
 
     private static byte[] checked(ProfileConfig edited,List<String> targets,boolean enable) throws IOException {
         byte[] bytes=edited.encode();
-        if(bytes.length!=edited.originalBytes().length) throw new IOException(Text.t("帧率配置长度校验失败","フレームレート設定の長さ検証に失敗しました"));
+        if(bytes.length!=edited.originalBytes().length) throw new IOException(Text.t("帧率配置长度校验失败","フレームレート設定の長さ検証に失敗しました","Frame rate configuration length check failed"));
         ProfileConfig reread=new ProfileConfig(bytes);
         if(!targets.stream().allMatch(n->Boolean.TRUE.equals(device(reread,n).get(FLAG))==enable))
-            throw new IOException(Text.t("帧率配置回读校验失败","フレームレート設定の読み戻し検証に失敗しました"));
+            throw new IOException(Text.t("帧率配置回读校验失败","フレームレート設定の読み戻し検証に失敗しました","Frame rate configuration read-back check failed"));
         return bytes;
     }
 

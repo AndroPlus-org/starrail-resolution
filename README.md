@@ -1,6 +1,6 @@
 # 星铁分辨率助手
 
-中文 | [日本語](README.ja.md)
+中文 | [日本語](README.ja.md) | [English](README.en.md)
 
 通过修改设备配置资源，调整《崩坏：星穹铁道》官方国服、Bilibili 服和国际服的 3D 渲染分辨率。支持 **Root / Shizuku 授权**，目标尺寸按设备屏幕比例生成。
 
@@ -14,7 +14,7 @@
 - 在「游戏内 120 帧选项」中独立显示或隐藏游戏的 120 帧档。助手显示当前设备配置中的状态，游戏内自行选择实际帧率。Y900 国际服 4.7.0 已验证。
 - 连续分辨率滑条与按屏幕长边生成的预设，实时显示完整像素尺寸。
 - 资源校验、修改前备份、撤销、原始档位恢复和中断写入恢复。
-- 界面支持中文和日语（1.7.0 起）。系统或应用语言为日语时，界面与文件助手的错误信息显示为日语；Android 13 及以上支持单独设置应用语言。
+- 界面支持中文、日语（1.7.0 起）和英语（1.8.0 起）。系统或应用语言为日语或英语时，界面与文件助手的错误信息显示为对应语言，其他语言显示中文；Android 13 及以上支持单独设置应用语言。
 
 ## 授权方式
 
@@ -106,7 +106,7 @@ Root 方式通过独立 `app_process` 调用 APK 自己的 `RootMain`；Shizuku 
 - `core/FileAccessProbe.java`：写入前验证目录创建、同步和原子重命名权限。
 - `core/ResourceTransaction.java`：持久备份、全文件校验和提交策略。
 - `core/InPlaceEntryCommitter.java`：ADB 保留属主的定长写入、失败回退及中断条目恢复。
-- `core/Text.java`：为无法读取 Android 资源的特权进程切换中文与日语提示。
+- `core/Text.java`：为无法读取 Android 资源的特权进程切换中文、日语与英语提示。
 - `RootMain.java`：版本与设备检查、文件权限、游戏停止/启动、回退操作。
 - `RootGateway.java`：界面与独立 Root 文件助手之间的调用。
 - `PrivilegedGateway.java`、`ShizukuGateway.java`、`ShizukuFileService.java`：统一操作接口及 Shizuku UserService 连接和清理。
