@@ -5,22 +5,22 @@ import java.io.IOException;
 
 /** Closed set of game installations accepted by privileged file operations. */
 public enum GameTarget {
-    INTERNATIONAL("com.HoYoverse.hkrpgoversea","国际服","国際版"),
-    CHINA("com.miHoYo.hkrpg","国服","中国版"),
-    BILIBILI("com.miHoYo.hkrpg.bilibili","B服","bilibili版");
+    INTERNATIONAL("com.HoYoverse.hkrpgoversea","国际服","国際版","Global"),
+    CHINA("com.miHoYo.hkrpg","国服","中国版","China"),
+    BILIBILI("com.miHoYo.hkrpg.bilibili","B服","bilibili版","Bilibili");
 
     public final String packageName,label;
-    private final String japaneseLabel;
-    GameTarget(String packageName,String label,String japaneseLabel) {
-        this.packageName=packageName;this.label=label;this.japaneseLabel=japaneseLabel;
+    private final String japaneseLabel,englishLabel;
+    GameTarget(String packageName,String label,String japaneseLabel,String englishLabel) {
+        this.packageName=packageName;this.label=label;this.japaneseLabel=japaneseLabel;this.englishLabel=englishLabel;
     }
 
     /** The label in the language selected through {@link Text}. */
-    public String displayName() {return Text.t(label,japaneseLabel);}
+    public String displayName() {return Text.t(label,japaneseLabel,englishLabel);}
 
     public static GameTarget forPackage(String packageName) throws IOException {
         for(GameTarget target:values()) if(target.packageName.equals(packageName)) return target;
-        throw new IOException(Text.t("未识别的游戏包名：","認識できないゲームのパッケージ名：")+packageName);
+        throw new IOException(Text.t("未识别的游戏包名：","認識できないゲームのパッケージ名：","Unrecognized game package name: ")+packageName);
     }
 
     public File resourceDirectory() {

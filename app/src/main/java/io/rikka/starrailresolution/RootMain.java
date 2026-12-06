@@ -45,18 +45,18 @@ public final class RootMain {
             int uid=Process.myUid();
             diagnostics.put("workerUid",uid).put("privilege",uid==0?"root":uid==2000?"adb":"unprivileged");
             diagnostics.put("writeMode",uid==2000?"in-place-entry":"atomic-replace");
-            if(uid!=0 && uid!=2000) throw new IOException(Text.t("需要通过 Root 或 Shizuku 授权后访问游戏资源","ゲームリソースへのアクセスには Root または Shizuku の権限が必要です"));
-            if(args.length<1) throw new IOException(Text.t("缺少操作参数","操作パラメータがありません"));
+            if(uid!=0 && uid!=2000) throw new IOException(Text.t("需要通过 Root 或 Shizuku 授权后访问游戏资源","ゲームリソースへのアクセスには Root または Shizuku の権限が必要です","Root or Shizuku permission is required to access game resources"));
+            if(args.length<1) throw new IOException(Text.t("缺少操作参数","操作パラメータがありません","Missing operation argument"));
             // Parse the closed package selector before any path or file access.
             // Requests retain their own immutable enum selection for the whole
             // transaction, independently of later UI selection changes.
             if("--package".equals(args[0])) {
-                if(args.length<3) throw new IOException(Text.t("缺少游戏包名或操作参数","ゲームのパッケージ名または操作パラメータがありません"));
+                if(args.length<3) throw new IOException(Text.t("缺少游戏包名或操作参数","ゲームのパッケージ名または操作パラメータがありません","Missing game package name or operation argument"));
                 game=GameTarget.forPackage(args[1]);
                 args=Arrays.copyOfRange(args,2,args.length);
             }
             String action=args[0];
-            if(!PrivilegedGateway.isUserAction(action) && !"selftest".equals(action)) throw new IOException(Text.t("未知操作","不明な操作です"));
+            if(!PrivilegedGateway.isUserAction(action) && !"selftest".equals(action)) throw new IOException(Text.t("未知操作","不明な操作です","Unknown operation"));
             if(action.equals("selftest")) {
                 response.put("ok",true).put("message",selfTest());
             } else if(action.equals("status")) {
@@ -68,19 +68,19 @@ public final class RootMain {
                 FileAccessProbe.requireWritableDirectory(game.backupDirectory());
                 try(RandomAccessFile lockFile=new RandomAccessFile(new File(game.backupDirectory(),".transaction.lock"),"rw");
                     FileLock lock=lockFile.getChannel().tryLock()) {
-                    if(lock==null) throw new IOException(Text.t("另一个修改正在进行，请稍后刷新","別の変更を処理中です。しばらくしてから再読み込みしてください"));
+                    if(lock==null) throw new IOException(Text.t("另一个修改正在进行，请稍后刷新","別の変更を処理中です。しばらくしてから再読み込みしてください","Another change is in progress. Refresh later"));
                     writerLockHeld=true;
                     Session session=inspect();
                     byte[] replacement;
                     if(action.equals("apply")) {
-                        if(args.length!=2) throw new IOException(Text.t("缺少目标分辨率","目標解像度が指定されていません"));
+                        if(args.length!=2) throw new IOException(Text.t("缺少目标分辨率","目標解像度が指定されていません","Missing target resolution"));
                         replacement=session.config.changeHighest(ResolutionSpec.forLongEdge(Integer.parseInt(args[1]),session.screenWidth,session.screenHeight));
                     } else if(action.equals("fps-on") || action.equals("fps-off")) {
                         replacement=session.config.frameRateMenu(session.gpu).change(action.equals("fps-on"));
                     } else if(action.equals("official")) replacement=restoreEntry(session);
                     else replacement=undoEntry(session);
                     if(Arrays.equals(session.entry,replacement)) {
-                        response=status(session).put("ok",true).put("message",Text.t("当前配置已生效，无需重启","現在の設定はすでに反映済みのため、再起動は不要です"));
+                        response=status(session).put("ok",true).put("message",Text.t("当前配置已生效，无需重启","現在の設定はすでに反映済みのため、再起動は不要です","The current configuration is already in effect; no restart needed"));
                     } else {
                         // Probe creation and same-directory atomic rename
                         // before stopping the game. Shizuku's shell UID may
@@ -144,11 +144,11 @@ public final class RootMain {
                         try {
                             String launch=launchGame();
                             restarted=launch.contains("Status: ok");
-                            if(!restarted) launchError=Text.t("系统未确认启动完成，请手动全屏启动游戏","システムが起動完了を確認できませんでした。ゲームを手動で全画面起動してください");
-                        } catch(IOException e) { launchError=Text.t("配置已保存，请手动全屏启动游戏","設定を保存しました。ゲームを手動で全画面起動してください"); }
+                            if(!restarted) launchError=Text.t("系统未确认启动完成，请手动全屏启动游戏","システムが起動完了を確認できませんでした。ゲームを手動で全画面起動してください","The system did not confirm that the game started. Launch the game in full screen manually");
+                        } catch(IOException e) { launchError=Text.t("配置已保存，请手动全屏启动游戏","設定を保存しました。ゲームを手動で全画面起動してください","Configuration saved. Launch the game in full screen manually"); }
                         response=status(session).put("ok",true).put("restarted",restarted)
                             .put("backup",changed.backup.getName())
-                            .put("message",restarted?Text.t("已校验写入并全屏重启游戏","書き込みを検証し、ゲームを全画面で再起動しました"):launchError);
+                            .put("message",restarted?Text.t("已校验写入并全屏重启游戏","書き込みを検証し、ゲームを全画面で再起動しました","Write verified and the game restarted in full screen"):launchError);
                     }
                 }
             }
@@ -160,7 +160,7 @@ public final class RootMain {
         try {
             response.put("diagnostics",diagnostics);
             if(args.length>0 && "status".equals(args[0]) && diagnostics.optBoolean("recoveredInterruptedWrite")) {
-                response.put("message",Text.t("已从中断备份恢复修改前配置，请手动启动游戏。","中断時のバックアップから変更前の設定を復元しました。ゲームを手動で起動してください。"));
+                response.put("message",Text.t("已从中断备份恢复修改前配置，请手动启动游戏。","中断時のバックアップから変更前の設定を復元しました。ゲームを手動で起動してください。","Restored the previous configuration from the interrupted backup. Launch the game manually."));
             }
         } catch(JSONException impossible) {throw new AssertionError(impossible);}
         return response;
@@ -169,7 +169,8 @@ public final class RootMain {
     private Session inspect() throws Exception {
         String installed=command("cmd","package","list","packages","--show-versioncode",game.packageName);
         Matcher code=Pattern.compile("(?m)^package:"+Pattern.quote(game.packageName)+" versionCode:(\\d+)\\s*$").matcher(installed);
-        if(!code.find()) throw new IOException(Text.t("未找到"+game.label+"游戏安装信息：",game.displayName()+" のインストール情報が見つかりません：")+installed.trim());
+        if(!code.find()) throw new IOException(Text.t("未找到"+game.label+"游戏安装信息：",game.displayName()+" のインストール情報が見つかりません：",
+            "Installation of "+game.displayName()+" not found: ")+installed.trim());
         long versionCode=Long.parseLong(code.group(1));
         Matcher versionName=Pattern.compile("(?m)^\\s*versionName=(\\S+)").matcher(command("dumpsys","package",game.packageName));
         String version=versionName.find()?versionName.group(1):"versionCode "+versionCode;
@@ -200,11 +201,12 @@ public final class RootMain {
         try(DirectoryStream<Path> paths=Files.newDirectoryStream(game.resourceDirectory().toPath())) {
             for(Path path:paths) if(path.getFileName().toString().matches("DesignV_[0-9a-f]{32}\\.bytes")) manifests.add(path.toFile());
         } catch(NoSuchFileException missing) {
-            throw new IOException(Text.t("请先启动"+game.label+"并完成游戏资源初始化：","先に"+game.displayName()+"を起動して、ゲームリソースの初期化を完了してください：")+game.resourceDirectory(),missing);
+            throw new IOException(Text.t("请先启动"+game.label+"并完成游戏资源初始化：","先に"+game.displayName()+"を起動して、ゲームリソースの初期化を完了してください：",
+                "Launch "+game.displayName()+" first and finish initializing game resources: ")+game.resourceDirectory(),missing);
         } catch(IOException error) {
-            throw new IOException(Text.t("无法读取游戏资源目录（UID ","ゲームリソースのディレクトリを読み取れません（UID ")+Process.myUid()+"）："+game.resourceDirectory()+"；"+error.getMessage(),error);
+            throw new IOException(Text.t("无法读取游戏资源目录（UID ","ゲームリソースのディレクトリを読み取れません（UID ","Cannot read the game resource directory (UID ")+Process.myUid()+Text.t("）：","）：","): ")+game.resourceDirectory()+Text.t("；","；","; ")+error.getMessage(),error);
         }
-        if(manifests.isEmpty()) throw new IOException(Text.t("未找到资源清单，请先完成游戏下载","リソースマニフェストが見つかりません。先にゲームのダウンロードを完了してください"));
+        if(manifests.isEmpty()) throw new IOException(Text.t("未找到资源清单，请先完成游戏下载","リソースマニフェストが見つかりません。先にゲームのダウンロードを完了してください","Resource manifest not found. Finish downloading the game first"));
         Session found=null;IOException last=null;int valid=0;
         JSONArray candidates=new JSONArray();diagnostics.put("resourceCandidates",candidates);
         for(File manifest:manifests) {
@@ -214,7 +216,7 @@ public final class RootMain {
                 candidate.put("officialPackMd5",location.packMd5).put("packSize",location.packSize)
                     .put("entryOffset",location.offset).put("entryLength",location.size);
                 File pack=new File(game.resourceDirectory(),location.packMd5+".bytes");
-                if(!pack.isFile() || pack.length()!=location.packSize) throw new IOException(Text.t("资源包缺失或大小不符","リソースパックがないか、サイズが一致しません"));
+                if(!pack.isFile() || pack.length()!=location.packSize) throw new IOException(Text.t("资源包缺失或大小不符","リソースパックがないか、サイズが一致しません","The resource pack is missing or its size does not match"));
                 // A partial write can still decode as valid dimensions. Check
                 // the newest journal before schema/authenticity validation,
                 // rather than treating every decodable resolution as complete.
@@ -236,8 +238,8 @@ public final class RootMain {
                 System.err.println("Resource inspection: "+candidate);last=error;
             }
         }
-        if(found==null) throw last==null?new IOException(Text.t("未找到可用的设备配置","使用できるデバイス設定が見つかりません")):last;
-        if(valid!=1) throw new IOException(Text.t("存在多个有效资源清单，无法唯一定位当前配置","有効なリソースマニフェストが複数あり、現在の設定を一意に特定できません"));
+        if(found==null) throw last==null?new IOException(Text.t("未找到可用的设备配置","使用できるデバイス設定が見つかりません","No usable device configuration found")):last;
+        if(valid!=1) throw new IOException(Text.t("存在多个有效资源清单，无法唯一定位当前配置","有効なリソースマニフェストが複数あり、現在の設定を一意に特定できません","Several valid resource manifests exist; cannot identify the current configuration"));
         return found;
     }
 
@@ -320,7 +322,7 @@ public final class RootMain {
             if(writerLockHeld) return restoreInterruptedEntry(pack,location,dir,record,before,stopBeforeRecovery);
             try(RandomAccessFile file=new RandomAccessFile(new File(backupRoot,".transaction.lock"),"rw");
                 FileLock lock=file.getChannel().tryLock()) {
-                if(lock==null) throw new IOException(Text.t("另一个修改正在进行，请稍后刷新","別の変更を処理中です。しばらくしてから再読み込みしてください"));
+                if(lock==null) throw new IOException(Text.t("另一个修改正在进行，请稍后刷新","別の変更を処理中です。しばらくしてから再読み込みしてください","Another change is in progress. Refresh later"));
                 return restoreInterruptedEntry(pack,location,dir,record,before,stopBeforeRecovery);
             }
         }
@@ -331,7 +333,7 @@ public final class RootMain {
         String current=Hashing.md5(pack);
         if(current.equals(record.getString("beforeMd5")) || current.equals(record.getString("afterMd5"))) return true;
         if(!Hashing.substitutedMd5(pack,location.offset,before).equals(record.getString("beforeMd5"))) {
-            throw new IOException(Text.t("中断恢复前资源再次变化，已停止","中断からの復元前にリソースが再び変化したため、停止しました"));
+            throw new IOException(Text.t("中断恢复前资源再次变化，已停止","中断からの復元前にリソースが再び変化したため、停止しました","Resources changed again before interrupted-write recovery; stopped"));
         }
         File interrupted=new File(dir,"interrupted-entry.bytes");
         if(!interrupted.exists()) ResourceTransaction.writeSynced(interrupted,ResourceTransaction.readEntry(pack,location));
@@ -368,7 +370,7 @@ public final class RootMain {
         if(saved==null) saved=VerifiedProfile.oldestSavedOriginal(backups);
         if(saved!=null) return session.config.restoreResolutions(saved);
         if(session.verified.hasOfficialBaseline()) return session.config.restoreResolutions(new ProfileConfig(session.verified.originalEntry()));
-        throw new IOException(Text.t("没有可用的原始分辨率备份","元の解像度のバックアップがありません"));
+        throw new IOException(Text.t("没有可用的原始分辨率备份","元の解像度のバックアップがありません","No original resolution backup is available"));
     }
 
     private static ProfileConfig firstApplyConfig(File backups) {
@@ -387,16 +389,16 @@ public final class RootMain {
 
     private byte[] undoEntry(Session session) throws Exception {
         File previous=lastCompletedBackup(game.backupDirectory(),session.currentMd5);
-        if(previous==null) throw new IOException(Text.t("尚无助手创建的回退备份","アシスタントが作成した取り消し用バックアップがまだありません"));
+        if(previous==null) throw new IOException(Text.t("尚无助手创建的回退备份","アシスタントが作成した取り消し用バックアップがまだありません","No undo backup created by the helper yet"));
         JSONObject record=new JSONObject(new String(readLimited(new File(previous,"change.json"),32000),StandardCharsets.UTF_8));
         if(!record.getString("afterMd5").equals(session.currentMd5)
                 || !record.getString("packName").equals(session.pack.getName())
                 || record.getLong("entryOffset")!=session.location.offset || record.getInt("entryLength")!=session.location.size) {
-            throw new IOException(Text.t("当前资源与上次备份不匹配，未恢复","現在のリソースが前回のバックアップと一致しないため、復元しませんでした"));
+            throw new IOException(Text.t("当前资源与上次备份不匹配，未恢复","現在のリソースが前回のバックアップと一致しないため、復元しませんでした","Current resources do not match the last backup; not restored"));
         }
         byte[] before=readLimited(new File(previous,"before-entry.bytes"),1000000);
         if(before.length!=session.location.size || !Hashing.sha256(before).equals(record.getString("beforeEntrySha256"))) {
-            throw new IOException(Text.t("回退备份校验失败，未恢复","取り消し用バックアップの検証に失敗したため、復元しませんでした"));
+            throw new IOException(Text.t("回退备份校验失败，未恢复","取り消し用バックアップの検証に失敗したため、復元しませんでした","Undo backup verification failed; not restored"));
         }
         new ProfileConfig(before);
         return before;
@@ -425,7 +427,8 @@ public final class RootMain {
         String resolved=command("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN",
             "-c","android.intent.category.LAUNCHER",game.packageName);
         Matcher component=Pattern.compile("(?m)^"+Pattern.quote(game.packageName)+"/[A-Za-z0-9_.$]+\\s*$").matcher(resolved);
-        if(!component.find()) throw new IOException(Text.t("无法解析"+game.label+"的启动入口：",game.displayName()+" の起動エントリを解析できません：")+resolved.trim());
+        if(!component.find()) throw new IOException(Text.t("无法解析"+game.label+"的启动入口：",game.displayName()+" の起動エントリを解析できません：",
+            "Cannot resolve the launch activity of "+game.displayName()+": ")+resolved.trim());
         return command("am","start","-W","--windowingMode","1","-n",component.group().trim());
     }
 
@@ -436,12 +439,12 @@ public final class RootMain {
             try {
                 int code=process.waitFor();
                 if(code==1) return;
-                if(code!=0) throw new IOException(Text.t("无法确认游戏已经停止","ゲームの停止を確認できません"));
+                if(code!=0) throw new IOException(Text.t("无法确认游戏已经停止","ゲームの停止を確認できません","Cannot confirm that the game has stopped"));
                 Thread.sleep(100);
             }
-            catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IOException(Text.t("停止等待被中断","停止の待機が中断されました"),e); }
+            catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IOException(Text.t("停止等待被中断","停止の待機が中断されました","Waiting for the game to stop was interrupted"),e); }
         }
-        throw new IOException(Text.t("游戏尚未退出，未写入配置","ゲームが終了していないため、設定を書き込みませんでした"));
+        throw new IOException(Text.t("游戏尚未退出，未写入配置","ゲームが終了していないため、設定を書き込みませんでした","The game has not exited; configuration not written"));
     }
 
     private static void commitOnAndroid(File prepared,File destination) throws IOException {
@@ -455,14 +458,14 @@ public final class RootMain {
         } catch(Exception error) {
             android.util.Log.e("ResourceCommit","Atomic resource replacement failed; uid="+Process.myUid()
                 +", source="+prepared+", destination="+destination,error);
-            throw new IOException(Text.t("无法原子替换资源文件，原文件未被分段写入：","リソースファイルをアトミックに置き換えられません。元のファイルは部分的に書き込まれていません：")+error.getMessage(),error);
+            throw new IOException(Text.t("无法原子替换资源文件，原文件未被分段写入：","リソースファイルをアトミックに置き換えられません。元のファイルは部分的に書き込まれていません：","Cannot atomically replace the resource file; the original file was not partially written: ")+error.getMessage(),error);
         }
     }
 
     private static byte[] readLimited(File file,int limit) throws IOException {
-        if(file.length()>limit) throw new IOException(Text.t("文件大小超出预期","ファイルサイズが想定を超えています"));
+        if(file.length()>limit) throw new IOException(Text.t("文件大小超出预期","ファイルサイズが想定を超えています","File size exceeds the expected limit"));
         byte[] bytes=Files.readAllBytes(file.toPath());
-        if(bytes.length>limit) throw new IOException(Text.t("文件大小超出预期","ファイルサイズが想定を超えています"));
+        if(bytes.length>limit) throw new IOException(Text.t("文件大小超出预期","ファイルサイズが想定を超えています","File size exceeds the expected limit"));
         return bytes;
     }
     private static void writeJson(File file,JSONObject json) throws IOException,JSONException {
@@ -480,11 +483,11 @@ public final class RootMain {
         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int count;
         try(InputStream stream=process.getInputStream()) {
             while((count=stream.read(buffer))!=-1) {
-                if(out.size()+count>4000000) throw new IOException(Text.t("系统命令输出超出预期","システムコマンドの出力が想定サイズを超えました"));
+                if(out.size()+count>4000000) throw new IOException(Text.t("系统命令输出超出预期","システムコマンドの出力が想定サイズを超えました","System command output exceeded the expected size"));
                 out.write(buffer,0,count);
             }
             int code=process.waitFor();
-            if(code!=0) throw new IOException(Text.t("系统命令失败：","システムコマンドが失敗しました：")+args[0]+"（"+code+"）");
+            if(code!=0) throw new IOException(Text.t("系统命令失败：","システムコマンドが失敗しました：","System command failed: ")+args[0]+Text.t("（","（"," (")+code+Text.t("）","）",")"));
             return out.toString("UTF-8");
         } catch(InterruptedException e) { Thread.currentThread().interrupt();throw new IOException(e); }
         finally { process.destroy(); }
@@ -494,7 +497,7 @@ public final class RootMain {
         Session actual=inspect();
         FileAccessProbe.requireWritableDirectory(actual.pack.getParentFile());
         File scratch=new File(game.backupDirectory(),"selftest-"+UUID.randomUUID());
-        if(!scratch.mkdirs()) throw new IOException(Text.t("无法创建自检目录","セルフテスト用ディレクトリを作成できません"));
+        if(!scratch.mkdirs()) throw new IOException(Text.t("无法创建自检目录","セルフテスト用ディレクトリを作成できません","Cannot create the self-test directory"));
         try {
             // The production lock lives on shared external storage so both
             // privilege UIDs can open it. Verify that this Android filesystem
@@ -502,7 +505,7 @@ public final class RootMain {
             // the isolated transaction path has passed its device selftest.
             try(RandomAccessFile lockFile=new RandomAccessFile(new File(scratch,".transaction.lock"),"rw");
                 FileLock lock=lockFile.getChannel().tryLock()) {
-                if(lock==null) throw new IOException(Text.t("共享存储事务锁自检失败","共有ストレージのトランザクションロックのセルフテストに失敗しました"));
+                if(lock==null) throw new IOException(Text.t("共享存储事务锁自检失败","共有ストレージのトランザクションロックのセルフテストに失敗しました","Shared storage transaction lock self-test failed"));
             }
             FileAccessProbe.requireWritableDirectory(scratch);
             byte[] before=actual.entry,after=actual.config.changeHighest(new ResolutionSpec(2880,1440));
@@ -525,19 +528,19 @@ public final class RootMain {
             };
             ResourceTransaction transaction=transaction(location,before,after,originalMd5);
             ResourceTransaction.Result applied=transaction.apply(fake,location,before,after,originalMd5,scratchBackups,journal);
-            if(!Arrays.equals(ResourceTransaction.readEntry(fake,location),after)) throw new IOException(Text.t("模拟写入自检失败","模擬書き込みのセルフテストに失敗しました"));
+            if(!Arrays.equals(ResourceTransaction.readEntry(fake,location),after)) throw new IOException(Text.t("模拟写入自检失败","模擬書き込みのセルフテストに失敗しました","Simulated write self-test failed"));
             VerifiedProfile patched=VerifiedProfile.inspect(fake,location,after,scratchBackups);
-            if(!Arrays.equals(patched.originalEntry(),before)) throw new IOException(Text.t("当前资源原始配置恢复自检失败","現在のリソースの元設定復元セルフテストに失敗しました"));
+            if(!Arrays.equals(patched.originalEntry(),before)) throw new IOException(Text.t("当前资源原始配置恢复自检失败","現在のリソースの元設定復元セルフテストに失敗しました","Self-test restoring the original configuration of the current resources failed"));
             File reconciled=lastCompletedBackup(scratchBackups,applied.afterMd5);
-            if(reconciled==null || !reconciled.equals(applied.backup)) throw new IOException(Text.t("中断后的回退记录恢复自检失败","中断後の取り消し記録復元セルフテストに失敗しました"));
+            if(reconciled==null || !reconciled.equals(applied.backup)) throw new IOException(Text.t("中断后的回退记录恢复自检失败","中断後の取り消し記録復元セルフテストに失敗しました","Self-test recovering the undo record after an interruption failed"));
             transaction(location,after,patched.originalEntry(),applied.afterMd5)
                 .apply(fake,location,after,patched.originalEntry(),applied.afterMd5,scratchBackups,journal);
-            if(!Hashing.md5(fake).equals(originalMd5)) throw new IOException(Text.t("模拟恢复自检失败","模擬復元のセルフテストに失敗しました"));
+            if(!Hashing.md5(fake).equals(originalMd5)) throw new IOException(Text.t("模拟恢复自检失败","模擬復元のセルフテストに失敗しました","Simulated restore self-test failed"));
             testFrameRateTransaction(actual,fake,location,scratchBackups,journal);
             int changed=0;while(before[changed]==after[changed]) changed++;
             try(RandomAccessFile partial=new RandomAccessFile(fake,"rw")) {partial.seek(location.offset+changed);partial.writeByte(after[changed]);}
             File interrupted=new File(scratchBackups,"revert z-interrupted");
-            if(!interrupted.mkdir()) throw new IOException(Text.t("无法创建模拟中断记录","模擬中断記録を作成できません"));
+            if(!interrupted.mkdir()) throw new IOException(Text.t("无法创建模拟中断记录","模擬中断記録を作成できません","Cannot create the simulated interruption record"));
             ResourceTransaction.writeSynced(new File(interrupted,"before-entry.bytes"),before);
             JSONObject fixtureRecord=new JSONObject().put("status","prepared").put("writeMode","in-place-entry")
                 .put("packName",fake.getName()).put("packSize",location.packSize).put("entryOffset",location.offset)
@@ -545,14 +548,14 @@ public final class RootMain {
                 .put("beforeEntrySha256",Hashing.sha256(before));
             writeJson(new File(interrupted,"change.json"),fixtureRecord);
             if(!recoverInterruptedWrite(fake,location,scratchBackups,false) || !Hashing.md5(fake).equals(originalMd5)) {
-                throw new IOException(Text.t("中断条目与事务记录恢复自检失败","中断エントリとトランザクション記録の復元セルフテストに失敗しました"));
+                throw new IOException(Text.t("中断条目与事务记录恢复自检失败","中断エントリとトランザクション記録の復元セルフテストに失敗しました","Self-test recovering the interrupted entry and transaction record failed"));
             }
             File completed=new File(scratchBackups,"revert zz-completed");
-            if(!completed.mkdir()) throw new IOException(Text.t("无法创建模拟完成记录","模擬完了記録を作成できません"));
+            if(!completed.mkdir()) throw new IOException(Text.t("无法创建模拟完成记录","模擬完了記録を作成できません","Cannot create the simulated completion record"));
             writeJson(new File(completed,"change.json"),new JSONObject(fixtureRecord.toString()).put("status","completed"));
             try(RandomAccessFile later=new RandomAccessFile(fake,"rw")) {later.seek(location.offset);later.write(after);}
-            if(recoverInterruptedWrite(fake,location,scratchBackups,false)) throw new IOException(Text.t("旧中断记录覆盖了后续操作","古い中断記録が後続の操作を上書きしました"));
-            return Text.t("真实资源检测与目录权限预检通过；独立副本的备份、写入、恢复及中断修复通过。未修改游戏资源或停止游戏。","実リソースの検出とディレクトリ権限の事前チェックに合格しました。独立コピーでのバックアップ・書き込み・復元・中断修復にも合格しました。ゲームリソースの変更やゲームの停止は行っていません。");
+            if(recoverInterruptedWrite(fake,location,scratchBackups,false)) throw new IOException(Text.t("旧中断记录覆盖了后续操作","古い中断記録が後続の操作を上書きしました","An old interruption record overwrote a later operation"));
+            return Text.t("真实资源检测与目录权限预检通过；独立副本的备份、写入、恢复及中断修复通过。未修改游戏资源或停止游戏。","実リソースの検出とディレクトリ権限の事前チェックに合格しました。独立コピーでのバックアップ・書き込み・復元・中断修復にも合格しました。ゲームリソースの変更やゲームの停止は行っていません。","Real resource detection and directory permission checks passed; backup, write, restore and interruption repair passed on an independent copy. Game resources were not modified and the game was not stopped.");
         } finally { deleteScratch(scratch); }
     }
     private void testFrameRateTransaction(Session actual,File fixture,ResourceManifest.Entry location,File backups,
@@ -570,10 +573,10 @@ public final class RootMain {
         ResourceTransaction.Result result=transaction(location,actual.entry,alternate,before)
             .apply(fixture,location,actual.entry,alternate,before,backups,journal);
         ProfileConfig reread=new ProfileConfig(ResourceTransaction.readEntry(fixture,location));
-        if(reread.frameRateMenu(actual.gpu).enabled()==menu.enabled()) throw new IOException(Text.t("120 帧选项写入自检失败","120 FPS オプションの書き込みセルフテストに失敗しました"));
+        if(reread.frameRateMenu(actual.gpu).enabled()==menu.enabled()) throw new IOException(Text.t("120 帧选项写入自检失败","120 FPS オプションの書き込みセルフテストに失敗しました","120 FPS option write self-test failed"));
         transaction(location,alternate,actual.entry,result.afterMd5)
             .apply(fixture,location,alternate,actual.entry,result.afterMd5,backups,journal);
-        if(!Hashing.md5(fixture).equals(before)) throw new IOException(Text.t("120 帧选项撤销自检失败","120 FPS オプションの取り消しセルフテストに失敗しました"));
+        if(!Hashing.md5(fixture).equals(before)) throw new IOException(Text.t("120 帧选项撤销自检失败","120 FPS オプションの取り消しセルフテストに失敗しました","120 FPS option undo self-test failed"));
         diagnostics.put("fpsMenuTransactionVerified",true);
     }
 

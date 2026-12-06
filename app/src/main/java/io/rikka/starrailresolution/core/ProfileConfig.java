@@ -54,12 +54,12 @@ public final class ProfileConfig {
 
     @SuppressWarnings("unchecked")
     public ProfileConfig(byte[] input) throws IOException {
-        if (input.length < 100 || input.length > 1000000) throw new IOException(Text.t("设备配置大小异常","デバイス設定のサイズが異常です"));
+        if (input.length < 100 || input.length > 1000000) throw new IOException(Text.t("设备配置大小异常","デバイス設定のサイズが異常です","Abnormal device configuration size"));
         bytes = input.clone();
         root=(Map<String,Object>)read("Root", "", 0);
-        if (position != bytes.length) throw new IOException(Text.t("设备配置尾部存在未识别数据","デバイス設定の末尾に認識できないデータがあります"));
+        if (position != bytes.length) throw new IOException(Text.t("设备配置尾部存在未识别数据","デバイス設定の末尾に認識できないデータがあります","Unrecognized data at the end of the device configuration"));
         devices=(Map<String,Object>)root.get("deviceSettings");
-        if(devices==null) throw new IOException(Text.t("设备配置缺少 deviceSettings","デバイス設定に deviceSettings がありません"));
+        if(devices==null) throw new IOException(Text.t("设备配置缺少 deviceSettings","デバイス設定に deviceSettings がありません","Device configuration is missing deviceSettings"));
         // Discover serialized arrays from the decoded resource rather than
         // inferring a GPU family from a hard-coded path or a five-row layout.
         // Updating every explicit table also covers profiles that inherit the
@@ -68,16 +68,16 @@ public final class ProfileConfig {
             Map<String,Object> fields=(Map<String,Object>)device.getValue();
             List<Object> values=(List<Object>)fields.get("renderResolutions");
             if(values==null) continue;
-            if(values.isEmpty() || values.size()>32) throw new IOException(Text.t("分辨率表档位数量异常：","解像度テーブルの段階数が異常です：")+device.getKey());
+            if(values.isEmpty() || values.size()>32) throw new IOException(Text.t("分辨率表档位数量异常：","解像度テーブルの段階数が異常です：","Abnormal number of resolution grades: ")+device.getKey());
             List<ResolutionSpec> entries=new ArrayList<>();
             for(int i=0;i<values.size();i++) {
                 Span width=span(device.getKey(),i,"width"),height=span(device.getKey(),i,"height");
-                if(width.value<1 || height.value<1) throw new IOException(Text.t("分辨率字段无效：","解像度フィールドが無効です：")+device.getKey()+" / "+i);
+                if(width.value<1 || height.value<1) throw new IOException(Text.t("分辨率字段无效：","解像度フィールドが無効です：","Invalid resolution field: ")+device.getKey()+" / "+i);
                 entries.add(new ResolutionSpec(width.value,height.value));
             }
             tables.put(device.getKey(),new ResolutionTable(device.getKey(),entries));
         }
-        if(tables.isEmpty()) throw new IOException(Text.t("设备配置没有可编辑的分辨率表","デバイス設定に編集可能な解像度テーブルがありません"));
+        if(tables.isEmpty()) throw new IOException(Text.t("设备配置没有可编辑的分辨率表","デバイス設定に編集可能な解像度テーブルがありません","The device configuration has no editable resolution table"));
     }
 
     public FrameRateMenu frameRateMenu(String gpu) {return new FrameRateMenu(this,gpu);}
@@ -134,13 +134,13 @@ public final class ProfileConfig {
 
     public ResolutionTable table(String name) throws IOException {
         ResolutionTable table=tables.get(name);
-        if(table==null) throw new IOException(Text.t("未找到分辨率表：","解像度テーブルが見つかりません：")+name);
+        if(table==null) throw new IOException(Text.t("未找到分辨率表：","解像度テーブルが見つかりません：","Resolution table not found: ")+name);
         return table;
     }
 
     public ResolutionSpec resolution(String name,int grade) throws IOException {
         ResolutionTable table=table(name);
-        if(grade<0 || grade>=table.size()) throw new IOException(Text.t("无效分辨率档位：","無効な解像度段階：")+name+" / "+grade);
+        if(grade<0 || grade>=table.size()) throw new IOException(Text.t("无效分辨率档位：","無効な解像度段階：","Invalid resolution grade: ")+name+" / "+grade);
         return table.get(grade);
     }
 
@@ -179,7 +179,7 @@ public final class ProfileConfig {
         // Re-parse the complete edited entry so a schema or varint-layout
         // change cannot turn a resolution edit into an unrelated field edit.
         for(ResolutionTable table:new ProfileConfig(result).tables.values()) {
-            if(!table.highest().equals(spec)) throw new IOException(Text.t("修改后的配置校验失败：","変更後の設定の検証に失敗しました：")+table.name);
+            if(!table.highest().equals(spec)) throw new IOException(Text.t("修改后的配置校验失败：","変更後の設定の検証に失敗しました：","Verification of the changed configuration failed: ")+table.name);
         }
         return result;
     }
@@ -204,7 +204,7 @@ public final class ProfileConfig {
             replaceHighest(result,table,original.highest());
             matched=true;
         }
-        if(!matched) throw new IOException(Text.t("原始档位备份与当前配置没有同名分辨率表","元の段階のバックアップと現在の設定に同名の解像度テーブルがありません"));
+        if(!matched) throw new IOException(Text.t("原始档位备份与当前配置没有同名分辨率表","元の段階のバックアップと現在の設定に同名の解像度テーブルがありません","The original grade backup has no resolution table with the same name as the current configuration"));
         return result;
     }
 
@@ -214,7 +214,7 @@ public final class ProfileConfig {
         for(ResolutionTable table:tables.values()) {
             ResolutionSpec known=table.size()==5?new ResolutionSpec(2160,1080)
                 :table.size()==4?new ResolutionSpec(1680,840):null;
-            if(known==null) throw new IOException(Text.t("未知官方分辨率档位数量：","公式の解像度段階数が不明です：")+table.name+" / "+table.size());
+            if(known==null) throw new IOException(Text.t("未知官方分辨率档位数量：","公式の解像度段階数が不明です：","Unknown number of official resolution grades: ")+table.name+" / "+table.size());
             replaceHighest(result,table,known);
         }
         return result;
@@ -231,19 +231,19 @@ public final class ProfileConfig {
         // an allowlist for new game releases. New releases use their own
         // manifest-authenticated original entry in VerifiedProfile.
         if (!Hashing.sha256(result).equals(OFFICIAL_SHA256)) {
-            throw new IOException(Text.t("当前资源不是可恢复原始配置的旧版资源","現在のリソースは元の設定を復元できる旧バージョンのリソースではありません"));
+            throw new IOException(Text.t("当前资源不是可恢复原始配置的旧版资源","現在のリソースは元の設定を復元できる旧バージョンのリソースではありません","The current resources are not an older version whose original configuration can be restored"));
         }
         return result;
     }
 
     private Span span(String name,int index, String field) throws IOException {
         Span s = spans.get("/deviceSettings/"+name+"/renderResolutions/" + index + "/" + field);
-        if (s == null) throw new IOException(Text.t("分辨率字段缺失：","解像度フィールドがありません：")+name+" / "+index+" / "+field);
+        if (s == null) throw new IOException(Text.t("分辨率字段缺失：","解像度フィールドがありません：","Missing resolution field: ")+name+" / "+index+" / "+field);
         return s;
     }
 
     private static void replace(byte[] target, Span span, int value) throws IOException {
-        if (value < 1) throw new IOException(Text.t("目标分辨率必须为正数","目標解像度は正の数である必要があります"));
+        if (value < 1) throw new IOException(Text.t("目标分辨率必须为正数","目標解像度は正の数である必要があります","The target resolution must be positive"));
         long unsigned = (long)value << 1;
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         do {
@@ -253,26 +253,28 @@ public final class ProfileConfig {
         if (encoded.size() != span.size) throw new IOException(Text.t("目标值 "+value+" 需要 "+encoded.size()
             +" 字节，原字段为 "+span.size+" 字节，偏移 "+span.offset+"；未写入",
             "目標値 "+value+" には "+encoded.size()+" バイトが必要ですが、元のフィールドは "+span.size
-            +" バイトです（オフセット "+span.offset+"）。書き込みませんでした"));
+            +" バイトです（オフセット "+span.offset+"）。書き込みませんでした",
+            "Target value "+value+" needs "+encoded.size()+" bytes but the original field has "+span.size
+            +" bytes at offset "+span.offset+"; not written"));
         System.arraycopy(encoded.toByteArray(),0,target,span.offset,span.size);
     }
 
     private Object read(String type, String path, int depth) throws IOException {
-        if (depth > 32) throw new IOException(Text.t("配置嵌套过深","設定の入れ子が深すぎます"));
+        if (depth > 32) throw new IOException(Text.t("配置嵌套过深","設定の入れ子が深すぎます","Configuration nesting is too deep"));
         if (type.startsWith("[]")) {
             int count = integer();
-            if (count < 0 || count > 100000) throw new IOException(Text.t("配置数组计数异常","設定配列の要素数が異常です"));
+            if (count < 0 || count > 100000) throw new IOException(Text.t("配置数组计数异常","設定配列の要素数が異常です","Abnormal configuration array count"));
             List<Object> result = new ArrayList<>();
             for(int i=0;i<count;i++) result.add(read(type.substring(2),path+"/"+i,depth+1));
             return result;
         }
         if (type.startsWith("{}")) {
             int count = integer();
-            if (count < 0 || count > 10000) throw new IOException(Text.t("配置字典计数异常","設定辞書の要素数が異常です"));
+            if (count < 0 || count > 10000) throw new IOException(Text.t("配置字典计数异常","設定辞書の要素数が異常です","Abnormal configuration dictionary count"));
             Map<String,Object> result = new LinkedHashMap<>();
             for(int i=0;i<count;i++) {
                 String key = string();
-                if (result.containsKey(key)) throw new IOException(Text.t("配置字典包含重复键","設定辞書に重複したキーがあります"));
+                if (result.containsKey(key)) throw new IOException(Text.t("配置字典包含重复键","設定辞書に重複したキーがあります","Configuration dictionary contains duplicate keys"));
                 result.put(key,read(type.substring(2),path+"/"+key,depth+1));
             }
             return result;
@@ -286,15 +288,15 @@ public final class ProfileConfig {
             case "str": return string();
             case "bool": {
                 int value=byteValue();
-                if(value!=0 && value!=1) throw new IOException(Text.t("布尔字段无效","ブール値フィールドが無効です"));
+                if(value!=0 && value!=1) throw new IOException(Text.t("布尔字段无效","ブール値フィールドが無効です","Invalid boolean field"));
                 return value==1;
             }
             default: {
                 String[] fields=SCHEMAS.get(type);
-                if(fields==null) throw new IOException(Text.t("未知配置类型","不明な設定タイプです"));
+                if(fields==null) throw new IOException(Text.t("未知配置类型","不明な設定タイプです","Unknown configuration type"));
                 long mask=unsigned();
-                if((mask >>> fields.length)!=0) throw new IOException(Text.t("配置含未识别字段：","設定に認識できないフィールドがあります：")+type+" "+path
-                    +Text.t("，偏移 ","、オフセット ")+position+Text.t("，字段掩码 0x","、フィールドマスク 0x")+Long.toHexString(mask));
+                if((mask >>> fields.length)!=0) throw new IOException(Text.t("配置含未识别字段：","設定に認識できないフィールドがあります：","Configuration contains unrecognized fields: ")+type+" "+path
+                    +Text.t("，偏移 ","、オフセット ",", offset ")+position+Text.t("，字段掩码 0x","、フィールドマスク 0x",", field mask 0x")+Long.toHexString(mask));
                 Map<String,Object> result=new LinkedHashMap<>();
                 for(int i=0;i<fields.length;i++) if((mask & (1L<<i))!=0) {
                     String[] field=fields[i].split(":",2);
@@ -305,7 +307,7 @@ public final class ProfileConfig {
         }
     }
     private int byteValue() throws IOException {
-        if(position>=bytes.length) throw new EOFException(Text.t("配置意外结束","設定が途中で終わっています"));
+        if(position>=bytes.length) throw new EOFException(Text.t("配置意外结束","設定が途中で終わっています","Configuration ended unexpectedly"));
         return bytes[position++] & 255;
     }
     private long unsigned() throws IOException {
@@ -313,18 +315,18 @@ public final class ProfileConfig {
         for(int shift=0;shift<=28;shift+=7) {
             int b=byteValue();value|=(long)(b&127)<<shift;
             if((b&128)==0) {
-                if(value>0xffffffffL) throw new IOException(Text.t("整数超出范围","整数が範囲外です"));
+                if(value>0xffffffffL) throw new IOException(Text.t("整数超出范围","整数が範囲外です","Integer out of range"));
                 return value;
             }
         }
-        throw new IOException(Text.t("配置变长整数无效","設定の可変長整数が無効です"));
+        throw new IOException(Text.t("配置变长整数无效","設定の可変長整数が無効です","Invalid variable-length integer in configuration"));
     }
     private int integer() throws IOException {
         long value=unsigned(); return (int)((value>>>1)^-(value&1));
     }
     private String string() throws IOException {
         long count=unsigned();
-        if(count>bytes.length-position) throw new IOException(Text.t("字符串超出配置边界","文字列が設定の境界を超えています"));
+        if(count>bytes.length-position) throw new IOException(Text.t("字符串超出配置边界","文字列が設定の境界を超えています","String exceeds the configuration boundary"));
         String value=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
             .decode(ByteBuffer.wrap(bytes,position,(int)count)).toString();
         position+=(int)count;return value;
